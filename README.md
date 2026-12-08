@@ -1,4 +1,4 @@
-# ReplyPilot AI Cloud v1.5 — Netlify Edition
+# ReplyPilot AI Cloud v1.6 — Netlify Edition
 
 **A self-deployable AI inbox SaaS beta**, repackaged for GitHub -> Netlify, with the original ReplyPilot Admin Portal.
 
@@ -7,7 +7,7 @@
 - Multi-user authentication and separate workspace data in Neon PostgreSQL.
 - Admin Portal at `/admin.html` with role checks on every admin API endpoint, global feature flags, per-user overrides, suspension and audit logs.
 - User-provided Cloudflare Workers AI inference, AI Playground, Teach Your Assistant lessons and knowledge base.
-- WhatsApp and Instagram inbox; each channel can independently use **Personal/Companion** (default) or **Official** (optional).
+- WhatsApp and Instagram inbox; each channel can independently use **Personal/Companion** (default) or **Official** (optional). One **all-in-one Windows helper ZIP** supports WhatsApp only, Instagram only or Both via a single launcher and shared connection key.
 - Contact conversation memory, scrollable conversation history, human takeover and daily briefs.
 - Built-in daily Netlify Scheduled Function (small-workspace pilot only).
 
@@ -17,7 +17,7 @@
 Browser -> Netlify CDN (public/index.html, public/admin.html)
         -> /api Netlify Function -> Neon PostgreSQL
                                  -> Cloudflare Workers AI (user-owned credentials)
-Personal WhatsApp/Instagram -> separate optional Windows connector -> /api
+Personal WhatsApp/Instagram -> unified optional Windows helper (one or both channel processes) -> /api
 ```
 
 ## Deploy instructions
@@ -53,3 +53,9 @@ Netlify's scheduled-function limit is **30 seconds**. The included Daily Brief c
 ## Existing Vercel deployments
 
 You can migrate the **same Neon database** and `ENCRYPTION_KEY`, preserving accounts and records. Back up the database first. Prevent the old Vercel cron or companion services from continuing to process messages while switching URLs, or you may get duplicated sending. See `docs/MIGRATE-FROM-VERCEL.md`.
+
+## One Windows download (new in v1.6)
+
+Website visitors now download exactly **one** ZIP: `public/downloads/ReplyPilot-Windows-All-in-One.zip`. Extract it and run `START-REPLYPILOT-WINDOWS.bat`. Choose WhatsApp only, Instagram only, or Both. This ZIP contains both connector implementations but **no runtime executables** or account credentials: WhatsApp requires Node.js 22+, Instagram requires Python 3.11+. The launcher prompts for one Cloud API URL and companion key. See [docs/WINDOWS-COMPANION.md](docs/WINDOWS-COMPANION.md).
+
+Maintainers: after editing `companion/unified-windows`, rebuild the static ZIP with `python scripts/build-windows-bundle.py` and commit the updated ZIP. The build command does not synthesize a new bundle automatically.

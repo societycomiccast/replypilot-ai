@@ -1,4 +1,4 @@
-# ReplyPilot AI v1.5 - Complete Netlify deployment guide
+# ReplyPilot AI v1.6 - Complete Netlify deployment guide
 
 **Goal:** Deploy the full ReplyPilot multi-user website, backend API, AI Playground, Daily Brief and **Admin Portal** to Netlify using GitHub and Neon. This guide is for someone using a Windows PC with no Docker installed.
 
@@ -41,12 +41,12 @@ Official Meta APIs remain **optional and off by user choice**. Unofficial person
 
 ## 2. Download and extract the project
 
-1. Download `ReplyPilot-AI-Netlify-v1.5-Admin.zip` from your ChatGPT response.
+1. Download `ReplyPilot-AI-Netlify-v1.6-Admin.zip` from your ChatGPT response.
 2. In Windows, right-click -> **Extract All**.
-3. Open the new `ReplyPilot-Netlify-v1.5` folder. At the top level you must see:
+3. Open the new `ReplyPilot-Netlify-v1.6` folder. At the top level you must see:
 
 ```text
-ReplyPilot-Netlify-v1.5/
+ReplyPilot-Netlify-v1.6/
   netlify.toml              <-- Netlify deployment setup
   .nvmrc                    <-- Node 22
   package.json
@@ -76,12 +76,12 @@ ReplyPilot-Netlify-v1.5/
 2. Repository name: `replypilot-netlify` (any unique name is fine).
 3. Visibility: **Private**. Leave automatic README, .gitignore and license generation unchecked, because the project includes those.
 4. Click **Create repository**.
-5. Add the **contents** of your extracted `ReplyPilot-Netlify-v1.5` directory to this repository. If using Git, the commands from inside the extracted directory are:
+5. Add the **contents** of your extracted `ReplyPilot-Netlify-v1.6` directory to this repository. If using Git, the commands from inside the extracted directory are:
 
 ```powershell
 git init
 git add .
-git commit -m "Add ReplyPilot Netlify v1.5"
+git commit -m "Add ReplyPilot Netlify v1.6"
 git branch -M main
 git remote add origin https://github.com/YOUR-GITHUB-USERNAME/replypilot-netlify.git
 git push -u origin main
@@ -307,11 +307,11 @@ Cloudflare has free inference allowances, but requests can fail or incur charges
 1. In ReplyPilot -> **Connections & setup**, choose **Personal account / Companion** for each channel, toggle that channel on and save.
 2. In the same page, click **Generate / rotate companion key**. Copy the key **now** (it is only shown once).
 3. Copy the **Cloud API URL** from the page, e.g. `https://YOUR-SITE.netlify.app/api`.
-4. Download the channel's Windows helper from the page; the same copies are in `public/downloads/`.
-5. For WhatsApp, use **Node.js 22+** on a permitted Windows computer, launch the WhatsApp setup and start scripts; provide the Cloud API URL/key and scan the QR under WhatsApp -> Linked Devices.
-6. For Instagram, use **Python 3.11+** on a permitted Windows computer, launch the Instagram setup and start scripts; provide the same cloud API URL/key and authenticate the Instagram account locally.
-7. Leave the helper running with network access. **When that computer or process stops, personal-account messages and automatic replies stop**, even though the Netlify website remains available.
-8. Keep **Pilot Mode ON** and use a secondary/test account; allow that one sender in Conversations and send a new test message. Verify receiving, AI generation, outbox status and actual delivery in the destination app.
+4. Download **one all-in-one Windows ZIP** from the page: `ReplyPilot-Windows-All-in-One.zip` (also in `public/downloads/`).
+5. Extract the ZIP and double-click **START-REPLYPILOT-WINDOWS.bat**. Select **1 WhatsApp only**, **2 Instagram only**, or **3 Both**. The first run prompts for the Cloud API URL and key once; subsequent runs reuse a shared `.env`.
+6. WhatsApp requires **Node.js 22+** to display a pairing QR through Linked Devices. Instagram requires **Python 3.11+** for a local account login. Both mode requires both runtimes and opens two terminal windows. No Docker is required.
+7. Leave each selected connector window running with network access. **When that computer or process stops, personal-account messages and automatic replies stop**, even though the Netlify website remains available.
+8. Keep **Pilot Mode ON** and use a secondary/test account; allow that one sender in Conversations and send a new test message. Do not launch the same connector twice. Verify receiving, AI generation, outbox status and actual delivery in the destination app.
 
 **Risk:** Unofficial WhatsApp/Instagram client automation may break, be challenged or violate platform terms. Account restrictions are possible. Cloudflare access alone does not make personal messaging connections work.
 

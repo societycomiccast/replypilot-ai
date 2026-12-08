@@ -1,4 +1,4 @@
-# Netlify v1.5 - Test report and production verification
+# Netlify v1.6 - Test report and production verification
 
 ## Automated tests (no live credentials)
 

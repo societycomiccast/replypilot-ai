@@ -15,7 +15,7 @@ Creating a normal user through `https://YOUR-SITE.netlify.app` gives that accoun
 **PowerShell (existing member):**
 
 ```powershell
-cd "C:\Path\To\ReplyPilot-Netlify-v1.5"
+cd "C:\Path\To\ReplyPilot-Netlify-v1.6"
 npm.cmd install
 $env:DATABASE_URL = Read-Host "Paste Neon DATABASE_URL"
 node scripts/promote-admin.mjs your-login@example.com

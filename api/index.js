@@ -164,7 +164,7 @@ async function adminApi(request,method,op,url,user){
 }
 async function handle(request,method){
   const url=new URL(request.url);const op=url.searchParams.get('op')||'health';
-  if(method==='GET' && op==='health') return json({ok:true,name:'ReplyPilot Cloud',version:'1.5.0',configured:requirements()});
+  if(method==='GET' && op==='health') return json({ok:true,name:'ReplyPilot Cloud',version:'1.6.0',configured:requirements()});
   if(!requirements().database||!requirements().encryption) return fail('Deployment setup incomplete: configure DATABASE_URL and ENCRYPTION_KEY in Netlify, then redeploy.',503);
   await ensureSchema();
   if(op==='webhook' && (method==='GET'||method==='POST')) return webhook(request,method,url);

@@ -1,7 +1,7 @@
 # Existing Vercel -> Netlify migration without data loss
 
 1. **Back up your Neon PostgreSQL database** before changing production infrastructure.
-2. Download this Netlify v1.5 ZIP and upload source files to a new GitHub repository or branch. Do not replace the old production deployment until Netlify has passed its smoke tests.
+2. Download this Netlify v1.6 ZIP and upload source files to a new GitHub repository or branch. Do not replace the old production deployment until Netlify has passed its smoke tests.
 3. Create the Netlify project from GitHub and set **the exact same** `DATABASE_URL` and `ENCRYPTION_KEY` from the existing Vercel deployment. Changing encryption keys makes existing stored Cloudflare/Meta credentials unreadable. The application migrations are additive.
 4. For a parallel staging test, use a **separate Neon staging branch/database and a test encryption key** so two live app installations cannot process the same real customer messages.
 5. Deploy Netlify and verify `/api?op=health`, register/login, AI playground, admin role and flags.

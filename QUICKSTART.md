@@ -1,4 +1,4 @@
-# ReplyPilot AI v1.5 — Netlify Quick Start
+# ReplyPilot AI v1.6 — Netlify Quick Start
 
 This is the **complete Netlify repack** of ReplyPilot Cloud v1.4, **including its Admin Portal**. Docker and Ollama are not required for the web app.
 
@@ -24,6 +24,6 @@ This is the **complete Netlify repack** of ReplyPilot Cloud v1.4, **including it
 
 **Optional:** Set `APP_URL=https://YOUR-SITE.netlify.app` in Netlify's Environment variables after your site is named, then redeploy. `CRON_SECRET` is **not required** for Netlify; the platform invokes its own Scheduled Function.
 
-**Personal WhatsApp/Instagram:** The website is fully online, but unofficial personal-account clients still require a Windows (or other always-on) companion, with account-restriction risk. This zip includes those helpers; official Meta APIs stay optional.
+**One Windows download for both channels:** In Connections & setup, download `ReplyPilot-Windows-All-in-One.zip` only once. The Windows launcher lets users choose WhatsApp only, Instagram only, or Both, with **one shared cloud URL/key**. The website stays online, but unofficial personal-account clients still need a permitted always-on PC, with account-restriction risk. Official Meta APIs stay optional.
 
 **Full instructions:** [docs/DEPLOY-NETLIFY.md](docs/DEPLOY-NETLIFY.md) and [docs/ADMIN-NETLIFY.md](docs/ADMIN-NETLIFY.md).

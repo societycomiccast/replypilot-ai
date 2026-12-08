@@ -1,65 +1,51 @@
-# Windows companion setup — no Docker
+# Windows companion — one ZIP for WhatsApp, Instagram or Both
 
-Use this only for existing personal WhatsApp/Instagram accounts **when you accept that the account connection runs on your Windows PC**. The Cloudflare AI and ReplyPilot dashboard remain hosted in the cloud. Your PC must be on and connected to the internet for automatic delivery.
+This is the **one-download** version of ReplyPilot's optional personal-account connectors. It integrates with the existing Netlify dashboard and Admin Portal; it does **not** run the website locally. No Docker, WSL or Ollama is needed.
 
-> Unofficial clients can violate platform terms and result in temporary blocks, forced logout or account suspension. Test only with a spare account first. Do not install on a managed work PC if your organization prohibits unofficial client software.
+## Download once
 
-## 1. Create your cloud workspace and key
+From your deployed ReplyPilot site, open **Connections & setup → Step 3: Connect your messages**, then click **Download one Windows helper ZIP**. This downloads `ReplyPilot-Windows-All-in-One.zip` for the two unofficial personal-account integrations. Extract the ZIP fully; do **not** run scripts from the ZIP preview.
 
-1. Sign in to the deployed ReplyPilot Netlify app.
-2. In **Connections & setup**, choose **Personal account (companion)** for WhatsApp and/or Instagram and check **Enable this channel**. Save.
-3. Click **Generate / rotate companion key**. Copy the **Cloud API URL** and **companion key** somewhere safe. The key is shown only once and revokes any previous one for that workspace.
-4. If you have an old companion, stop it before generating a new key. All agents for the same user share this one key.
+You can also build the file from the source repo with `python scripts/build-windows-bundle.py` if you are the app maintainer. Never bundle your own `.env`, saved account sessions, `auth/`, `node_modules/` or `.venv/` folders.
 
-## 2. WhatsApp companion
+## Before starting
 
-1. Install **Node.js 22+** or use a portable Node.js ZIP if permitted by your PC.
-2. Download and extract the WhatsApp helper ZIP from the deployed ReplyPilot website (or navigate to `companion/whatsapp/` in the source repository).
-3. On Windows, double-click `START-WHATSAPP-WINDOWS.bat`; it now prompts for the URL and key on first launch and creates `.env` automatically. Manual configuration is also possible:
+1. Sign into your ReplyPilot website (Netlify).
+2. Under WhatsApp and Instagram, select **Personal / Companion** only for the channel(s) you want, check **Enable this channel** and click Save separately for each selected channel. Official Meta API remains optional per channel.
+3. Click **Generate / rotate companion key** just **once**. Copy the **Cloud API URL** (`https://your-site.netlify.app/api`) and **64-character key**; keep the key private. Rotating it invalidates previous helpers.
+4. Extract the ZIP into its own Windows folder, and double-click **`START-REPLYPILOT-WINDOWS.bat`**.
+5. Choose a mode from the menu:
 
-```env
-REPLYPILOT_API_URL=https://your-app.netlify.app/api
-REPLYPILOT_BRIDGE_KEY=your_generated_64_character_hex_key
-POLL_SECONDS=8
-```
+| Choice | Starts | Needs on the PC |
+| --- | --- | --- |
+| `1` | WhatsApp only | Node.js 22+ and npm |
+| `2` | Instagram only | Python 3.11+ with venv and pip |
+| `3` | WhatsApp **and** Instagram | Both Node.js and Python |
+| `4` | Update connection URL and key | One of Node.js or Python |
+| `5` | Check prerequisites | None (displays both status checks) |
 
-4. Double-click `START-WHATSAPP-WINDOWS.bat`. It prompts for configuration on first run and installs npm packages as needed. If running Node manually:
+First launch prompts for the Cloud API URL and key **once** and saves one `.env` at the extracted folder's root. It is read by both integrations, and the two channels store their local sessions in separate `integrations/whatsapp/auth` and `integrations/instagram/auth` directories.
 
-```powershell
-cd companion\whatsapp
-npm install
-npm start
-```
+## Running each connection
 
-5. It displays a QR code in the terminal. On your phone, open **WhatsApp → Linked devices → Link a device** and scan it. If a QR code does not render well in your terminal, resize the window or use a different monospace terminal.
-6. Keep the console open. Session files are saved inside `companion/whatsapp/auth/` and excluded from Git by `.gitignore`.
-7. Send a new message from another number, approve that sender in the inbox if Pilot Mode is on, then send another message. Inspect outgoing status.
+**WhatsApp** (mode 1 or 3): The helper installs its npm packages on its first launch, then opens a QR pairing flow in its own terminal window. In WhatsApp, open **Linked devices → Link a device** and scan it. Only incoming one-to-one text messages are processed in this beta.
 
-**If WhatsApp replies are not sent:** confirm both channel and global AI toggles, Cloudflare live test, allowed sender, the companion displays "connected", and the outgoing message is marked **Sent** rather than **Queued**. If the companion disconnects, the cloud app will retain queued jobs until the connector reconnects or its retry limit is exceeded.
+**Instagram** (mode 2 or 3): The helper creates a Python `.venv` and installs requirements on first launch. Instagram login happens **only in the local terminal**. Complete a security check if Instagram requires one. New one-to-one text DMs are checked periodically (not instant push).
 
-## 3. Instagram companion
+**Both** (mode 3): One launcher starts *two separate console windows* on the same Windows PC, one for each channel. They use the same cloud URL/key but independent sessions. Both windows and your PC must remain on and connected for messages to flow. Do not start the same channel twice simultaneously.
 
-1. Install Python **3.11+**, or use an allowed Python environment. This connector uses `instagrapi` (unofficial).
-2. Download and extract the Instagram helper ZIP from the website (or use `companion/instagram/`). Double-click `START-INSTAGRAM-WINDOWS.bat`. It prompts for the same `REPLYPILOT_API_URL` and companion key on first run and saves `.env` locally.
-3. The launcher installs Python packages and starts the connector. Manual equivalent:
+## Testing and stopping
 
-```powershell
-cd companion\instagram
-py -m pip install -r requirements.txt
-py index.py
-```
+- Start in **Pilot Mode** with secondary accounts. Test the Cloudflare Playground before enabling live AI.
+- After the message appears in the inbox, use **Allow sender** in Pilot Mode and send a **fresh** DM. Check the recipient app, not only the dashboard's Sent/Queued label.
+- To stop, press **Ctrl+C** in the WhatsApp/Instagram window or close it. Closing only the launcher menu does not close already running connectors.
+- To change the cloud URL/key, choose menu **4**, then restart the channel windows. Your saved `auth/` sessions remain local.
+- If your PC's policies prohibit Node/Python or unofficial messaging automation, do not bypass them; use an allowed machine or supported connection method instead.
 
-4. Enter your Instagram username and password in the **local terminal** when prompted. They are **not sent to ReplyPilot Cloud or stored in `.env`**. Session cookies/settings are saved locally in `companion/instagram/auth/`.
-5. Complete any security challenge through the official Instagram app. Some challenge flows may not be supported by the unofficial client.
-6. Keep the terminal running. New incoming text DMs are checked roughly every 90 seconds by default; rate limits/backoff can delay them. This is **not** a push webhook.
-7. Test a new DM and verify **Sent** in ReplyPilot. Only one-to-one text DMs are supported.
+## Important limitations
 
-## Safeguards and limitations
-
-- Use separate test accounts first.
-- Keep all companion `.env`, `auth/`, QR and session files private; never upload to Netlify or GitHub.
-- Do not post passwords to the ReplyPilot dashboard. Instagram login happens locally on your Windows machine.
-- The companion **polls** the cloud outbox to send queued replies. Every outgoing job is acknowledged back to the cloud; dropped connections can delay acknowledgments or lead to retry ambiguity.
-- A provider may show that a message arrived even if auto-reply is paused; see the in-app status reason.
-- Account bans, CAPTCHA, login challenges and API breakage cannot be prevented by Cloudflare or Netlify.
-- This feature cannot provide guaranteed unrestricted 24/7 automation with your PC off. For that requirement, use official Meta APIs and supported accounts.
+- **No guarantee of live outgoing delivery** without testing your accounts. Logged-in status in the dashboard is not a delivery receipt.
+- Personal-account integrations use unofficial access and can fail because of API changes, login challenges, rate limits or account restrictions, and may violate platform terms.
+- Cloudflare handles the LLM; **Netlify cannot keep a persistent QR/login session alive**. When the helper PC is sleeping or shut down, inbound/outbound personal messaging stops.
+- Do not share or commit `.env`, `auth/`, or your local session files. Never provide Instagram passwords on the Netlify site.
+- An all-in-one ZIP is **not** a standalone executable: chosen channels still install their open-source runtime packages on first launch.

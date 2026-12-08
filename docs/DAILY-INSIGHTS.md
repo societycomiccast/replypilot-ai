@@ -1,4 +1,4 @@
-# Daily Brief on Netlify (v1.5)
+# Daily Brief on Netlify (v1.6)
 
 The UI stores each tenant's timezone, opt-in for automatic summaries, and contact-memory preference in Neon. Reports use that tenant's configured Cloudflare Workers AI token and count toward their usage allowance. No default daily summary email is sent.
 

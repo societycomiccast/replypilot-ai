@@ -1,9 +1,9 @@
 {
   "name": "replypilot-netlify-cloud",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "type": "module",
-  "description": "Netlify-ready ReplyPilot multi-user AI inbox with Admin Portal, Cloudflare AI, conversation memory and scheduled Daily Brief",
+  "description": "Netlify-ready ReplyPilot multi-user AI inbox with unified Windows companion with Admin Portal, Cloudflare AI, conversation memory and scheduled Daily Brief",
   "engines": {
     "node": ">=20"
   },

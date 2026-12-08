@@ -103,3 +103,11 @@ body>svg:first-child{position:absolute;width:0;height:0;overflow:hidden}
 @media(max-width:1140px){.brief-layout{grid-template-columns:minmax(240px,300px) minmax(0,1fr)}.brief-two-col{grid-template-columns:1fr}.brief-contact-grid{grid-template-columns:1fr}}
 @media(max-width:850px){.brief-layout{grid-template-columns:1fr}.brief-aside{grid-template-columns:repeat(2,minmax(0,1fr))}.brief-main{min-height:420px}}
 @media(max-width:600px){.brief-aside{grid-template-columns:1fr}.brief-toolbar{padding:18px}.brief-body{padding:14px}.brief-headline{display:block}.brief-coverage{display:inline-block;margin-top:12px}.brief-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.brief-pick{width:100%}.brief-pick label{display:block;width:100%}.brief-pick .button{flex:1}.brief-section{padding:16px}}
+
+/* Unified Windows companion download in Connections & setup */
+.unified-helper-options { display:flex;gap:9px;flex-wrap:wrap;margin:12px 0 16px }
+.unified-helper-options span { border:1px solid #6c997f;border-radius:18px;background:#264337;color:#dcffdf;font-size:11px;font-weight:750;padding:7px 10px }
+.unified-download { width:fit-content;min-height:44px;font-size:12px;padding:12px 16px;margin:1px 0 4px }
+.unified-helper-note { max-width:680px;font-size:10px;line-height:1.75;opacity:.9 }
+.companion-box code { padding:2px 5px; background:#223b36;border-radius:4px;color:#dcf2de }
+@media(max-width:600px) {.unified-download { width:100%;justify-content:center }.unified-helper-options span {font-size:10px}}

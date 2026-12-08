@@ -8,9 +8,9 @@ This is preselected for both platforms. The choice is per user **and per platfor
 
 1. Select **Personal WhatsApp · QR code** and/or **Personal Instagram · account login** (already selected).
 2. Enable and save your desired channel(s).
-3. Generate one workspace companion key. Download the WhatsApp and/or Instagram ZIP directly from **Connections & setup**.
-4. On a permitted Windows PC, extract each ZIP and double-click its start BAT file. On first run it prompts for the Cloud API URL and companion key. WhatsApp pairs via QR; Instagram authenticates in a local terminal.
-5. Keep the helper(s) running. Test a fresh incoming message and then auto-reply in Pilot Mode. See `NO-META-API-QUICKSTART.md` for complete steps.
+3. Generate one workspace companion key. Download the **single all-in-one Windows companion ZIP** from **Connections & setup**.
+4. On a permitted Windows PC, extract that one ZIP and double-click **START-REPLYPILOT-WINDOWS.bat**. Choose **1 WhatsApp**, **2 Instagram**, or **3 Both**. It prompts for the Cloud API URL and key once. WhatsApp pairs via QR; Instagram authenticates in a separate local terminal.
+5. Keep each selected connector running. Test a fresh incoming message and then auto-reply in Pilot Mode. See `NO-META-API-QUICKSTART.md` for complete steps.
 
 Unapproved access can cause account challenges, bans, blocked sending, or library breakage. **No unrestricted 24/7 cloud-only personal-account mode is shipped.**
 
@@ -50,3 +50,5 @@ Current design handles text DMs and user-initiated conversations. Instagram may 
 - Click **Allow sender**, turn on global AI and send a *new* text DM.
 - If an outgoing message is **Queued**, it has not been delivered yet. If it is **Sent**, the provider or companion accepted it. If **Failed**, open the error details and correct the underlying issue.
 - Use **Human takeover** to suppress AI responses while an operator is replying.
+
+**Windows all-in-one helper guide:** [WINDOWS-COMPANION.md](WINDOWS-COMPANION.md).
