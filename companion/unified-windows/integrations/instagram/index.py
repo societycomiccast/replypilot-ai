@@ -22,6 +22,9 @@ for line in ROOT_ENV.read_text(encoding='utf-8').splitlines() if ROOT_ENV.exists
 API = os.environ.get('REPLYPILOT_API_URL', '').rstrip('/')
 KEY = os.environ.get('REPLYPILOT_BRIDGE_KEY', '').strip()
 PERIOD = max(60, int(os.environ.get('IG_POLL_SECONDS', '90')))
+LOCAL_EVENT = os.environ.get('REPLYPILOT_LOCAL_STATUS_URL', '')
+LOCAL_COMMAND = os.environ.get('REPLYPILOT_LOCAL_COMMAND_URL', '')
+LOCAL_TOKEN = os.environ.get('REPLYPILOT_LOCAL_STATUS_TOKEN', '')
 if not API.startswith('https://') or not API.endswith('/api') or len(KEY) != 64:
     raise SystemExit('Use START-REPLYPILOT-WINDOWS.bat to configure the shared root .env first.')
 AUTH = HERE / 'auth'
@@ -54,14 +57,54 @@ PUBLIC_PEM = PRIVATE_KEY.public_key().public_bytes(
     serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
 ).decode('ascii')
 
+def local_call(url, payload=None):
+    if not url or not LOCAL_TOKEN:
+        return None
+    headers = {'x-replypilot-local-token':LOCAL_TOKEN, 'Content-Type':'application/json'}
+    data = json.dumps(payload).encode('utf-8') if payload is not None else None
+    request = urllib.request.Request(url, data=data, headers=headers, method='POST' if payload is not None else 'GET')
+    with urllib.request.urlopen(request, timeout=3) as response:
+        return json.loads(response.read().decode('utf-8'))
+
 def publish_pairing(status, account='', error=''):
+    payload = {'platform':'instagram','status':status,'account':account[:100],'error':error[:100]}
+    # Live Windows status is independent of the Netlify API's connection state.
     try:
-        payload = {'platform':'instagram','status':status,'account':account[:100],'error':error[:100]}
+        local_call(LOCAL_EVENT,payload)
+    except Exception as exc:
+        print('[LOCAL] Connection Manager update failed:',type(exc).__name__)
+    try:
         if status != 'connected':
             payload['publicKey'] = PUBLIC_PEM
         cloud('bridge-status', payload)
+        try:
+            local_call(LOCAL_EVENT, {'platform':'instagram','status':status,'cloudStatus':'ok'})
+        except Exception: pass
     except Exception as exc:
-        print('[PAIRING] Dashboard update failed:',type(exc).__name__)
+        try:
+            local_call(LOCAL_EVENT, {'platform':'instagram','status':status,'cloudStatus':'error',
+                                     'cloudMessage':'Netlify rejected status update; check channel enabled and companion key'})
+        except Exception: pass
+        print('[PAIRING] Cloud status update failed; enable Personal Instagram:',type(exc).__name__)
+
+def next_login_request():
+    # Local input takes priority. Password never travels through Netlify.
+    if LOCAL_COMMAND and LOCAL_TOKEN:
+        try:
+            data = local_call(LOCAL_COMMAND + '?platform=instagram')
+            if data and data.get('command'):
+                login = data['command']
+                return str(login.get('username','')).strip(), str(login.get('password','')), str(login.get('code','')).strip()
+        except Exception as exc:
+            print('[LOCAL] Waiting for local connection manager:',type(exc).__name__)
+    # Optional compatibility with v1.7 cloud-page encrypted login requests.
+    try:
+        cloud_command = cloud('bridge-auth-next', platform='instagram').get('command')
+        if cloud_command:
+            return decrypt_browser_command(cloud_command)
+    except Exception as exc:
+        print('[CLOUD] Login fallback unavailable; check the Personal Instagram channel:',type(exc).__name__)
+    return None
 
 def decode_b64(value):
     return base64.urlsafe_b64decode(value + '=' * ((-len(value)) % 4))
@@ -92,7 +135,7 @@ if SESSION.exists():
     except Exception as exc:
         print('Instagram session needs reauthentication:',type(exc).__name__)
 if not logged:
-    print('Open ReplyPilot website > Connections > Instagram Login to sign in. No password prompt in this console.')
+    print('Open the LOCAL Connection Manager to sign in to Instagram (127.0.0.1).')
     print('Instagram may challenge automated access. Use a secondary account for testing.')
     publish_pairing('login_required')
 else:
@@ -154,12 +197,11 @@ while True:
             if time.monotonic() - last_pairing > 25:
                 publish_pairing('login_required')
                 last_pairing = time.monotonic()
-            request = cloud('bridge-auth-next', platform='instagram')
-            command = request.get('command')
-            if command:
+            login_request = next_login_request()
+            if login_request:
                 publish_pairing('logging_in')
                 try:
-                    user, password, code = decrypt_browser_command(command)
+                    user, password, code = login_request
                     client = Client()
                     client.login(user, password, verification_code=code or '')
                     client.dump_settings(SESSION)

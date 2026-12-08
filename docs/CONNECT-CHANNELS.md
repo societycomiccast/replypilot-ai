@@ -1,3 +1,9 @@
+# Windows v1.8 connection UI
+
+Pair or log in on the *local* Windows companion page `http://127.0.0.1:8799`, which appears when you run the new ZIP. The live Netlify website still holds connection mode selection, companion key, messages and AI features. Read [LOCAL-WINDOWS-CONNECTION-MANAGER.md](LOCAL-WINDOWS-CONNECTION-MANAGER.md).
+
+---
+
 # v1.7 browser pairing update
 
 Personal WhatsApp QR and Instagram username/password/optional 2FA input now appear directly on the authenticated **Connections** page. Windows companion still required; Meta APIs optional. Credentials are browser-encrypted to the local Instagram companion; the cloud never receives plaintext. Read [setup](ON-PAGE-WHATSAPP-INSTAGRAM.md).

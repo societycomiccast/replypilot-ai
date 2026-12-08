@@ -62,6 +62,7 @@ test('the shipped ZIP includes both integrations, a single Windows launcher and 
   const root = 'ReplyPilot-Windows-Companion/';
   for (const expected of [
     'START-REPLYPILOT-WINDOWS.bat',
+    'control-center.mjs', 'local-dashboard.html',
     'README-START-HERE.txt',
     'tools/SETUP-CONNECTION.bat',
     'tools/setup.mjs', 'tools/setup.py',
@@ -73,21 +74,18 @@ test('the shipped ZIP includes both integrations, a single Windows launcher and 
   assert.ok(!names.some(x=>x.includes('Meta-Access-Token')));
 });
 
-test('Windows launcher offers WhatsApp-only, Instagram-only, Both, configuration and dependency checks', () => {
+test('Windows launcher starts local browser control center and avoids cmd nested-parenthesis bug', () => {
   const launcher = read('companion/unified-windows/START-REPLYPILOT-WINDOWS.bat');
-  assert.match(launcher,/Start WhatsApp only/);
-  assert.match(launcher,/Start Instagram only/);
-  assert.match(launcher,/Start BOTH/);
-  assert.match(launcher,/choice \/C 123450/);
-  assert.match(launcher,/if errorlevel 3 goto BOTH/);
-  assert.match(launcher,/start "ReplyPilot - WhatsApp"/);
-  assert.match(launcher,/start "ReplyPilot - Instagram"/);
+  assert.match(launcher,/node "%~dp0control-center\.mjs"/);
+  assert.doesNotMatch(launcher,/choice \/C 123450/);
+  assert.match(read('companion/unified-windows/local-dashboard.html'),/Connect your accounts/);
+  assert.match(read('companion/unified-windows/local-dashboard.html'),/Start WhatsApp/);
+  assert.match(read('companion/unified-windows/local-dashboard.html'),/Start Instagram/);
+  assert.match(read('companion/unified-windows/local-dashboard.html'),/Start both/);
   const wa = read('companion/unified-windows/tools/RUN-WHATSAPP.bat');
   const ig = read('companion/unified-windows/tools/RUN-INSTAGRAM.bat');
-  assert.match(wa,/call npm\.cmd install/);
-  assert.match(ig,/Python|PYCOMMAND|\.venv/);
-  assert.match(wa,/\.env/);
-  assert.match(ig,/\.env/);
+  assert.doesNotMatch(wa,/\(first run only\)/);
+  assert.doesNotMatch(ig,/\(first run only\)/);
 });
 
 test('the two integration processes read the same root .env and keep session directories separate', () => {

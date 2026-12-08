@@ -12,7 +12,7 @@ if not exist "%~dp0..\.env" (
   goto ERROR
 )
 if not exist "node_modules" (
-  echo Installing WhatsApp packages on this PC (first run only)...
+  echo Installing WhatsApp packages for first run...
   call npm.cmd install --no-audit --no-fund
   if errorlevel 1 (
     echo npm install failed. Check network access and Node.js version.

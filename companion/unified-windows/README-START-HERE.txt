@@ -1,60 +1,41 @@
-REPLYPILOT AI - SINGLE WINDOWS HELPER ZIP (WhatsApp + Instagram)
-=============================================================
-Version 1.7 | Personal-account mode | Docker not required
+REPLYPILOT WINDOWS LOCAL CONNECTION MANAGER - v1.8
+===================================================
 
-WHAT IS INSIDE?
-This ZIP contains BOTH unofficial client integrations. You can run WhatsApp
-only, Instagram only, or both together using ONE launcher and ONE companion key.
-The same ZIP can be reused; you do not need two downloads.
+WHAT CHANGED
+The old console menu has been replaced by a LOCAL browser control dashboard.
+It opens at http://127.0.0.1:8799 on your Windows PC.
 
-BEFORE STARTING
-1. Deploy/visit your ReplyPilot cloud website (Netlify or compatible host).
-2. Connections & setup: choose "Personal / Companion" for the channel(s)
-   you want; enable each channel and click Save for it.
-3. On the page, click "Generate / rotate companion key" ONCE. Copy both:
-     - Cloud API URL (example https://your-site.netlify.app/api)
-     - 64-character companion key (shown only once)
-4. Extract ALL files in this ZIP to a normal Windows folder. Do NOT run
-   the BAT file from inside the ZIP preview in File Explorer.
-5. Double-click START-REPLYPILOT-WINDOWS.bat.
-6. Choose [1] WhatsApp only, [2] Instagram only, or [3] BOTH.
-7. On the first launch, enter the Cloud API URL + companion key ONCE.
-   The shared configuration is written to .env in THIS extracted folder.
-8. The launcher opens the ReplyPilot Connections page in your browser.
-   WhatsApp: the QR appears ON THE WEB PAGE; scan it using WhatsApp > Linked devices.
-   Instagram: enter username, password and optional 2FA ON THE WEB PAGE.
-   Login fields are encrypted in the browser to the local Python companion key;
-   Netlify receives only an encrypted short-lived login command.
-9. Keep the channel console window(s) and your Windows PC running.
+The startup error:  ... was unexpected at this time.
+was caused by unescaped parentheses inside Windows BAT conditional blocks.
+The new launcher avoids that parsing bug entirely.
 
-RUNTIME REQUIREMENTS
-- WhatsApp only : Node.js 22 or newer + npm (no Python needed)
-- Instagram only: Python 3.11 or newer + pip/venv (no Node.js needed)
-- Both          : Node.js 22+ AND Python 3.11+
-- All modes     : Internet access; no Docker, WSL, Ollama or local GPU
+SETUP
+1. Extract the full ZIP to a normal Windows folder.
+2. Keep Node.js 22+ installed or available on PATH; for Instagram also install Python 3.11+.
+3. Double-click START-REPLYPILOT-WINDOWS.bat.
+4. Open http://127.0.0.1:8799 if the browser does not open automatically.
+5. In Netlify ReplyPilot > Connections, enable Personal WhatsApp and/or Instagram and Save.
+6. Copy Cloud API URL and the 64-character companion key from your Netlify website.
+7. Enter these values on the local dashboard and click Save connection.
+8. Click Start WhatsApp, Start Instagram or Start both.
+9. WhatsApp: scan the LOCAL dashboard QR via WhatsApp > Linked Devices.
+10. Instagram: enter login details in the LOCAL dashboard, not the cloud website.
+11. For the first launch, allow npm/pip to install packages from the Internet.
+12. Keep this terminal and your PC powered on for continuous messages.
 
-Menu [5] checks installed runtimes. First run installs necessary channel
-packages using npm or pip, which requires Internet access. Python runs in
-its own .venv folder so it does not change global Python packages.
+STATUS
+The local UI uses live companion events to display QR, Connected, Login required,
+Disconnected or Error. A saved cloud account is not treated as a real live connection.
 
-TO STOP
-Press Ctrl+C in each active WhatsApp/Instagram console or close it.
-Closing the MENU window alone does not stop already running connectors.
+SECURITY
+The local dashboard binds to 127.0.0.1 only, not a public server.
+Instagram login fields are passed directly to the local Python client and never to Netlify.
+The companion key and session files stay in this folder: DO NOT upload .env or auth files.
+If your companion key was visible in a screenshot, rotate it in Netlify and update locally.
+Personal-account automations are unofficial and carry account restriction risk.
+Test using secondary accounts. Docker and Ollama are not required.
 
-TO UPDATE CLOUD URL/KEY
-Open START-REPLYPILOT-WINDOWS.bat, choose [4], then restart any running
-connector consoles. Rotating the key on the website revokes the old one.
-
-SAFE TESTING
-- Turn on Global AI auto-replies, channel toggles, and enable a sender in
-  Pilot Mode. Test with secondary accounts and newly arriving messages.
-- Incoming messages appearing in ReplyPilot do not guarantee a reply was sent.
-- Check the actual recipient app for outbound delivery.
-- Never upload .env, auth/, node_modules/, or .venv/ to GitHub/Netlify.
-- Unofficial account access can violate platform terms, trigger challenges,
-  or result in restrictions/bans. No guaranteed 24/7 reliability.
-- The PC must be awake and online for personal-account automation.
-
-This is a beta integration, not a Meta-supported messaging client.
-The Windows companion must stay running. Cloud-only WhatsApp Web or private Instagram
-login is not implemented. Use a secondary account during testing.
+LIMITATION
+Netlify hosts the SaaS dashboard, user accounts, Cloudflare AI and Admin Portal,
+while this Windows control manager maintains personal messaging sessions. If this PC
+is off or Windows blocks Node/Python, these sessions cannot run from Netlify alone.

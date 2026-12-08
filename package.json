@@ -1,9 +1,9 @@
 {
   "name": "replypilot-netlify-cloud",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "private": true,
   "type": "module",
-  "description": "ReplyPilot Netlify multi-user AI inbox with one Windows download; v1.7 browser pairing with trusted Windows companion",
+  "description": "ReplyPilot Netlify multi-user AI inbox with one Windows download; v1.8 Windows local browser QR/login dashboard with trusted Windows companion",
   "engines": {
     "node": ">=20"
   },

@@ -1,3 +1,9 @@
+# Windows v1.8 update
+
+The Windows helper now opens a local web dashboard at `http://127.0.0.1:8799`, with Start WhatsApp, Start Instagram, Start both, scannable WhatsApp QR and Instagram login fields. See [LOCAL-WINDOWS-CONNECTION-MANAGER.md](LOCAL-WINDOWS-CONNECTION-MANAGER.md).
+
+---
+
 # ReplyPilot v1.7 - One Windows Helper, Pair from the Website
 
 WhatsApp QR and Instagram account login are now shown on the **main ReplyPilot Connections page** once their Windows companion process is running. Both are not maintained by Netlify alone. The helper opens your deployment in a browser automatically after selecting WhatsApp, Instagram or Both.

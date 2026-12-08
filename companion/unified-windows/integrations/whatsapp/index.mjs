@@ -26,9 +26,20 @@ function remember(file,map,key,value){map[key]=value;if(Object.keys(map).length>
 async function cloud(op,method='GET',payload=null){const separator=apiUrl.includes('?')?'&':'?';const url=`${apiUrl}${separator}op=${op}${op==='bridge-poll'?'&platform=whatsapp':''}`;
   const response=await fetch(url,{method,headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:payload?JSON.stringify(payload):undefined,signal:AbortSignal.timeout(30000)});
   const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(`Cloud error: ${String(data.error||response.status).slice(0,180)}`);return data;}
+async function publishLocal(status,extra={}) {
+  const url=process.env.REPLYPILOT_LOCAL_STATUS_URL;
+  const token=process.env.REPLYPILOT_LOCAL_STATUS_TOKEN;
+  if (!url||!token)return;
+  try {
+    await fetch(url,{method:'POST',headers:{'x-replypilot-local-token':token,'content-type':'application/json'},
+      body:JSON.stringify({platform:'whatsapp',status,...extra}),signal:AbortSignal.timeout(2500)});
+  } catch(e) { console.warn('[LOCAL] Connection Manager update failed:',e.message); }
+}
 async function publishPairing(status, extra={}) {
-  try { await cloud('bridge-status','POST',{platform:'whatsapp',status,...extra}); }
-  catch(err) { console.warn('[PAIRING] Could not update dashboard:',err.message); }
+  // The LOCAL UI always receives the live QR, even when Netlify or its feature flags are offline.
+  await publishLocal(status,extra);
+  try { await cloud('bridge-status','POST',{platform:'whatsapp',status,...extra}); await publishLocal(status,{cloudStatus:'ok'}); }
+  catch(err) { await publishLocal(status,{cloudStatus:'error',cloudMessage:err.message}); console.warn('[PAIRING] Cloud status failed (enable Personal WhatsApp):',err.message); }
 }
 function unwrap(root){let msg=root;for(let i=0;i<4;i++){msg=msg?.ephemeralMessage?.message||msg?.viewOnceMessage?.message||msg?.viewOnceMessageV2?.message||msg;}
   return String(msg?.conversation||msg?.extendedTextMessage?.text||'').trim();}
@@ -45,7 +56,7 @@ async function connect(){
   sock.ev.on('messages.upsert',async e=>{if(e.type!=='notify')return;for(const record of e.messages||[])await acceptIncoming(record);});
   sock.ev.on('connection.update',async update=>{
     if(update.qr){
-      console.log('\nOpen ReplyPilot > Connections to scan the QR from WhatsApp > Linked devices. Terminal fallback:\n');
+      console.log('\nOpen the LOCAL Connection Manager to scan this QR (WhatsApp > Linked Devices). Terminal fallback:\n');
       qrTerminal.generate(update.qr,{small:true});
       try { await publishPairing('scan_qr',{qrDataUrl:await qrcode.toDataURL(update.qr,{margin:2,scale:5})}); }
       catch(err){console.warn('QR rendering failed:',err.message);}

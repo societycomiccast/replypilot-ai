@@ -1,3 +1,11 @@
+# ReplyPilot v1.8 — Local Windows Connection Manager (No Docker)
+
+**The v1.7 Windows batch parsing error has been corrected.** The new single Windows helper opens a browser-based LOCAL connection dashboard at `http://127.0.0.1:8799` with real WhatsApp QR and Instagram login controls. Connect WhatsApp, Instagram, or both; status shows live events, and you can stop either service from the page. The main ReplyPilot website, Admin Portal, Cloudflare AI, Neon data, conversations, and Daily Brief are preserved.
+
+Upgrade your **existing Netlify GitHub repository** with this package (do not create a new database or change `ENCRYPTION_KEY`). Download the one helper ZIP in Connections, extract and run `START-REPLYPILOT-WINDOWS.bat`, then paste the Cloud API URL and companion key on the LOCAL dashboard. **Do not upload local `.env` or session files.** See [the v1.8 Windows guide](docs/LOCAL-WINDOWS-CONNECTION-MANAGER.md).
+
+---
+
 # ReplyPilot AI Cloud v1.7 - Browser Pairing
 
 **What's new:** WhatsApp QR pairing and personal Instagram account login are now visible **directly inside Connections**. A running Windows companion remains necessary for unofficial personal accounts, but users no longer scan QR codes from terminals or enter Instagram passwords there. See [step-by-step upgrade guide](docs/ON-PAGE-WHATSAPP-INSTAGRAM.md).
