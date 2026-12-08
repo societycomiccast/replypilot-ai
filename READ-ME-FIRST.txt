@@ -1,0 +1,29 @@
+REPLYPILOT NETLIFY DEPLOY FAILURE - QUICK PATCH v1.6.1
+
+Your GitHub repository likely still has v1.5 WhatsApp/Instagram ZIP files,
+and perhaps the older public/index.html, alongside the new v1.6 tests.
+
+IMPORTANT: Extract this patch. Upload the CONTENTS of this patch into the
+ROOT of your existing GitHub repository, overwriting matching files.
+Do not upload the ZIP itself as a repository file or create an extra folder.
+
+Files included in this patch:
+  public/index.html
+  public/downloads/ReplyPilot-Windows-All-in-One.zip
+  scripts/prepare-netlify.mjs
+  package.json
+  netlify.toml
+  docs/FIX-NETLIFY-FAILED-DEPLOY.md
+
+The revised Netlify build removes only the two obsolete channel ZIPs before
+testing and publishing. It then checks that exactly one ZIP is linked.
+The Admin Portal and database are not changed by this patch.
+
+If using GitHub Desktop, also delete these old files if present:
+  public/downloads/ReplyPilot-WhatsApp-Windows.zip
+  public/downloads/ReplyPilot-Instagram-Windows.zip
+
+Commit and push the changes, and check Netlify > Deploys.
+Leave your DATABASE_URL, ENCRYPTION_KEY, APP_URL unchanged.
+
+See docs/FIX-NETLIFY-FAILED-DEPLOY.md for full instructions.
