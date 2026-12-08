@@ -17,21 +17,33 @@ async function api(op,{method='GET',params={},body}={}){
   if(!res.ok||data.ok===false)throw Object.assign(new Error(data.error||`HTTP ${res.status}`),{status:res.status});
   return data;
 }
-function deny(message,title){$('#loading').hidden=true;$('#console').hidden=true;$('#denied').hidden=false;$('#denied-title').textContent=title||'Administrator access required';$('#denied-detail').textContent=message;}
+function deny(message,title){$('#loading').hidden=true;$('#admin-login').hidden=true;$('#console').hidden=true;$('#denied').hidden=false;$('#denied-title').textContent=title||'Administrator access required';$('#denied-detail').textContent=message;}
+function showGlobalAdminLogin(message=''){
+  $('#loading').hidden=true;$('#console').hidden=true;$('#denied').hidden=true;$('#admin-login').hidden=false;
+  $('#global-admin-error').hidden=!message;
+  $('#global-admin-error').textContent=message;
+  $('#global-admin-password').value='';
+  api('admin-config').then(config=>{
+    $('#global-admin-help').textContent=config.passwordConfigured
+      ? 'Global Admin password is configured on the server. Enter it to continue.'
+      : 'Setup required: add GLOBAL_ADMIN_PASSWORD (16+ characters) in Netlify environment variables, then redeploy.';
+  }).catch(()=>{});
+}
 async function start(){
   try{
+    const response=await api('admin-summary');
     const data=await api('bootstrap');
-    if(data.user?.role!=='admin'){deny('Your current account does not have administrator permissions. Ask the platform owner to create an admin account securely.');return;}
+    if(data.user?.email!=='ninadxbuilds@gmail.com' || data.user?.adminVerified!==true) {showGlobalAdminLogin();return;}
     state.user=data.user;
     $('#admin-avatar').textContent=initials(state.user.name||'Admin');
-    const response=await api('admin-summary');
     state.summary=response.data;
-    $('#loading').hidden=true;$('#console').hidden=false;
+    $('#loading').hidden=true;$('#admin-login').hidden=true;$('#denied').hidden=true;$('#console').hidden=false;
     renderOverview();
     navigate('overview',true);
-  }catch(error){if(error.status===401)deny('Please sign in to ReplyPilot before opening the admin console.','Sign in required');
-    else if(error.status===403)deny('Your account is not authorized to manage this platform.','Access denied');
-    else deny(error.message||'Could not load admin console.','Setup or database error');}
+  }catch(error){
+    if(error.status===401 || error.status===403) showGlobalAdminLogin();
+    else deny(error.message||'Could not load Admin Console. Check Netlify function logs.','Setup or database error');
+  }
 }
 function navigate(page,initial=false){
   if(!names[page])return;
@@ -182,4 +194,28 @@ $('#modal-overlay').addEventListener('click',e=>{if(e.target===$('#modal-overlay
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal-overlay').hidden)closeModal();else if(!$('#user-drawer').hidden)closeUser();}});
 // Refresh overview metadata automatically, but never during a pending mutation.
 setInterval(()=>{if(!document.hidden && state.page==='overview' && $('#modal-overlay').hidden && !$('#console').hidden)loadSummary();},60000);
+$('#global-admin-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const btn=$('#global-admin-submit');const error=$('#global-admin-error');
+  const password=$('#global-admin-password').value;
+  error.hidden=true;btn.disabled=true;btn.textContent='Signing in…';
+  try {
+    await api('admin-login',{method:'POST',body:{email:$('#global-admin-email').value,password}});
+    $('#global-admin-password').value='';
+    $('#loading').hidden=false;$('#admin-login').hidden=true;
+    await start();
+  } catch(err) {
+    error.textContent=err.message||'Unable to sign in.';error.hidden=false;
+    $('#global-admin-password').value='';
+  } finally {btn.disabled=false;btn.textContent='Sign in as Global Admin →';}
+});
+$('#toggle-admin-password').addEventListener('click',()=>{
+  const el=$('#global-admin-password');const show=el.type==='password';
+  el.type=show?'text':'password';$('#toggle-admin-password').textContent=show?'Hide':'Show';
+  $('#toggle-admin-password').setAttribute('aria-label',show?'Hide password':'Show password');
+});
+$('#admin-signout').addEventListener('click',async()=>{
+  try{await api('logout',{method:'POST',body:{}});}catch{}
+  state.user=null;state.summary=null;showGlobalAdminLogin();
+});
 start();

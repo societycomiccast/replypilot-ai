@@ -13,3 +13,24 @@
 @media(max-width:570px){.hero-art{opacity:.2}.hero h1{font-size:35px}.hero-actions{flex-wrap:wrap}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{min-height:147px;padding:15px}.metric strong{font-size:29px}.metric-icon{width:32px;height:32px;margin-bottom:11px}.section-caption{gap:10px}.section-caption h2{font-size:16px}.as-of{font-size:9px}.heading{align-items:flex-start}.heading h1{font-size:29px}.heading-tag{display:none}.toolbar{gap:8px}.search{min-width:100%;max-width:none}.segment{font-size:10px;padding:8px}.flag-row{padding:16px}.flag-group-head{padding:16px}.audit-entry{gap:8px}.audit-entry time{white-space:normal;text-align:right;max-width:66px}.footer{font-size:9px;display:block;line-height:2.2}.drawer-content{padding:17px}.drawer-head{padding:23px 17px 17px}.override-row{grid-template-columns:1fr}.override-controls{justify-content:flex-end}}
 
 .drawer-action{margin-top:14px}.drawer-caption{font-size:10px;line-height:1.6}
+
+/* Exclusive Global Admin sign-in: matches the dark ReplyPilot console. */
+.admin-login-card{max-width:475px;padding:38px 40px}
+.admin-login-card .overline{margin:16px 0 11px;display:block}
+.admin-login-card h1{font-size:30px;line-height:1.2}
+.admin-login-card>p{margin-bottom:19px}
+.login-label{display:block;margin:15px 0 8px;font-weight:800;color:#d8e7ee;font-size:11px}
+.admin-login-card input{width:100%;padding:13px 14px;background:#0e1924;border:1px solid #49606e;border-radius:9px;color:#edf8f7;font-size:13px}
+.admin-login-card input:focus{border-color:#b7ee9d;box-shadow:0 0 0 2px #b7ee9d25}
+.admin-login-card input[readonly]{background:#1d2b35;color:#b6cbd4;cursor:not-allowed}
+.password-line{position:relative}
+.password-line input{padding-right:66px}
+.password-toggle{position:absolute;right:7px;top:7px;padding:7px 9px;border:0;background:#253844;border-radius:7px;color:#c3dae0;font-size:11px}
+.login-submit{width:100%;margin-top:19px;min-height:44px;font-size:13px}
+.login-error{margin:13px 0 0;padding:12px 13px;border:1px solid #8a4754;background:#3a242e;color:#ffbfc7;border-radius:9px;line-height:1.5;font-size:11px}
+.gate-card .login-help{border-top:1px solid var(--line);padding-top:18px;margin:21px 0 5px;font-size:11px;color:#8fa7b2;line-height:1.7}
+.login-help code{color:#c4e9b5}
+.login-back{display:inline-block;margin-top:12px;color:#b8d0d2;font-size:11px}
+.admin-signout{width:100%;text-align:left;border:1px solid #415464;background:#1b2b38;color:#c7d8e0;border-radius:8px;padding:10px 12px;font-size:11px;font-weight:750;cursor:pointer}
+.admin-signout:hover{background:#294052}
+@media(max-width:550px){.admin-login-card{padding:28px 23px}.admin-login-card h1{font-size:26px}}

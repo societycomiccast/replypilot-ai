@@ -129,3 +129,5 @@ body>svg:first-child{position:absolute;width:0;height:0;overflow:hidden}
 #ig-browser-login .field{margin:0}
 #ig-browser-login input{width:100%}
 @media(max-width:650px){.web-pairing{margin:12px;padding:12px}.web-pairing-header{flex-wrap:wrap}.pairing-qr-wrap{padding:8px}}
+
+.admin-entry{margin-top:16px;text-align:left;font-size:12px}.admin-entry a{color:#b7dabb}.admin-entry a:hover{text-decoration:underline;color:#cffbad}

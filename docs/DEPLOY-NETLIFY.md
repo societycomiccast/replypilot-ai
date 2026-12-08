@@ -62,8 +62,7 @@ ReplyPilot-Netlify-v1.6/
      styles.css / admin.css
      downloads/             <-- Optional Windows companions
   scripts/
-     create-admin.mjs
-     promote-admin.mjs
+     (manual admin scripts no longer required)
   companion/
   docs/
 ```
@@ -222,49 +221,23 @@ Expected shape:
 
 If registering fails, check **Netlify -> Logs/Functions -> api** and the Neon connection string, role and allowed database. Never log real passwords or paste keys in support screenshots.
 
-## 10. Create your Admin Portal account
+## 10. Configure exclusive Global Admin sign-in (v1.9)
 
-The Admin Portal is **already included**. Its URL is:
+The Admin Portal is hosted by the same Netlify application:
 
 ```text
 https://YOUR-SITE.netlify.app/admin.html
 ```
 
-Browsing to that page does not give admin rights. **Admin API endpoints verify the signed-in user's active administrator role.** The site has no default admin password.
+**No manual database promotion script is required.** In Netlify open **Project configuration -> Environment variables** and add `GLOBAL_ADMIN_PASSWORD` (a fresh, private, strong password at least 16 characters long) for Production Functions, then redeploy.
 
-### Option A: Promote your existing logged-in account (recommended)
+Open `/admin.html`. The email is permanently restricted to **`ninadxbuilds@gmail.com`**. Enter the password from the Netlify environment variable. After a successful server-side password check the matching owner account is created or promoted automatically; an elevated admin session is issued and the Admin Portal opens. If an account already exists with this email, its ordinary login password is synchronized to the new Global Admin password and its existing sessions are invalidated; its workspace data is preserved. Admin privileges still require the separate admin login.
 
-Use a trusted computer with Node.js 22+; **Docker is not required**. Extract this source project and open PowerShell in the root containing `package.json`:
-
-```powershell
-npm.cmd install
-$env:DATABASE_URL = Read-Host "Paste your Neon pooled DATABASE_URL"
-node scripts/promote-admin.mjs YOUR_REGISTERED_EMAIL@example.com
-Remove-Item Env:DATABASE_URL
-```
-
-Replace the example email with your real existing login email. The script asks for that account's **current password** (not echoed), verifies it and upgrades only that user. You must have trusted operator access to the database URL. If you're using portable Node, use its `node.exe` path. Do not put the DB URL in a committed file.
-
-Sign out of ReplyPilot and sign in again. Open `/admin.html`.
-
-### Option B: Create a separate, new admin
-
-If you prefer a dedicated owner identity not yet registered:
-
-```powershell
-npm.cmd install
-$env:DATABASE_URL = Read-Host "Paste your Neon pooled DATABASE_URL"
-node scripts/create-admin.mjs owner@example.com
-Remove-Item Env:DATABASE_URL
-```
-
-The script requests a new password (12+ characters). It refuses to upgrade an email that is already registered; choose Option A to promote an existing account.
-
-**Never expose these admin scripts through the public `/api`**. They are local operator utilities, not user-facing endpoints.
+See [GLOBAL-ADMIN-LOGIN.md](GLOBAL-ADMIN-LOGIN.md) for password reset, errors and security boundaries. Do not add the secret to `.env` in GitHub or share screenshots of it.
 
 ## 11. Configure the Admin Portal
 
-Sign in as admin and open **Admin Portal** in the sidebar or `/admin.html`.
+Sign in with **ninadxbuilds@gmail.com** and the Netlify `GLOBAL_ADMIN_PASSWORD` at `/admin.html`. Only this owner can access the backend admin endpoints.
 
 Suggested settings for a small **no-official-Meta-API pilot**:
 

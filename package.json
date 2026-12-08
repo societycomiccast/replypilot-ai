@@ -1,9 +1,9 @@
 {
   "name": "replypilot-netlify-cloud",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "private": true,
   "type": "module",
-  "description": "ReplyPilot Netlify multi-user AI inbox with one Windows download; v1.8 Windows local browser QR/login dashboard with trusted Windows companion",
+  "description": "ReplyPilot Netlify multi-user AI inbox with one Windows download; v1.9 exclusive Global Admin login with Netlify secret; Windows local connection dashboard with trusted Windows companion",
   "engines": {
     "node": ">=20"
   },
@@ -11,9 +11,7 @@
     "dev": "node scripts/dev.mjs",
     "start": "node scripts/dev.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check api/index.js && node --check lib/pairing.js && node --check lib/pipeline.js && node --check lib/features.js && node --check lib/coach.js && node --check lib/insights.js && node --check api/cron-daily.js && node --check netlify/functions/api.mjs && node --check netlify/functions/daily-brief.mjs && node --check lib/history.js && node --check lib/ai.js && node --check lib/admin.js && node --check public/app.js && node --check public/admin.js && node --check scripts/create-admin.mjs && node --check scripts/promote-admin.mjs",
-    "admin:create": "node scripts/create-admin.mjs",
-    "admin:promote": "node scripts/promote-admin.mjs",
+    "check": "node --check api/index.js && node --check lib/pairing.js && node --check lib/pipeline.js && node --check lib/features.js && node --check lib/coach.js && node --check lib/insights.js && node --check api/cron-daily.js && node --check netlify/functions/api.mjs && node --check netlify/functions/daily-brief.mjs && node --check lib/history.js && node --check lib/ai.js && node --check lib/admin.js && node --check lib/global-admin.js && node --check public/app.js && node --check public/admin.js && node --check scripts/create-admin.mjs && node --check scripts/promote-admin.mjs",
     "prepare:site": "node scripts/prepare-netlify.mjs"
   },
   "dependencies": {

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { __setTestQuery } from '../lib/db.js';
 import { sha256 } from '../lib/crypto.js';
+import { adminSessionTag } from '../lib/global-admin.js';
 import { FEATURE_DEFINITIONS, featureIsOn, channelAvailability, channelFlagKeys } from '../lib/features.js';
 import { eligibility } from '../lib/pipeline.js';
 import { GET, POST } from '../api/index.js';
@@ -12,10 +13,11 @@ import { GET, POST } from '../api/index.js';
 process.env.NODE_ENV='test';
 process.env.DATABASE_URL='postgresql://test:secret@mock.neon.tech/neondb';
 process.env.ENCRYPTION_KEY='1'.repeat(64);
+process.env.GLOBAL_ADMIN_PASSWORD='A-private-test-only-admin-passphrase-12345';
 
 const adminId='00000000-0000-4000-8000-000000000001',memberId='00000000-0000-4000-8000-000000000002';
 const users={
-  [adminId]:{id:adminId,name:'Platform Owner',email:'owner@example.com',role:'admin',status:'active'},
+  [adminId]:{id:adminId,name:'Platform Owner',email:'ninadxbuilds@gmail.com',role:'admin',status:'active'},
   [memberId]:{id:memberId,name:'Member User',email:'member@example.com',role:'member',status:'active'}
 };
 const rawAdmin='a'.repeat(64),rawMember='b'.repeat(64),rawBridge='c'.repeat(64);
@@ -26,7 +28,7 @@ function queryStub(sql,args=[]){
   const q=sql.replace(/\s+/g,' ').trim();
   if(q.startsWith('CREATE TABLE IF NOT EXISTS rp_meta'))return [];
   if(q.includes("SELECT value FROM rp_meta WHERE key='schema_version'"))return [{value:'12'}];
-  if(q.includes('FROM rp_sessions s JOIN rp_users u')){const id=sessions.get(args[0]);return id?[{...users[id]}]:[];}
+  if(q.includes('FROM rp_sessions s JOIN rp_users u')){const id=sessions.get(args[0]);return id?[{...users[id],admin_verified_at:id===adminId?new Date():null,admin_secret_tag:id===adminId?adminSessionTag():null}]:[];}
   if(q.startsWith('UPDATE rp_users SET last_seen_at'))return [];
   if(q.includes('FROM rp_preferences p JOIN rp_users u'))return args[0]===sha256(rawBridge)&&users[memberId].status==='active'?[{user_id:memberId}]:[];
   if(q.startsWith('SELECT enabled FROM rp_feature_flags WHERE key='))return [{enabled:flags.get(args[0])}];

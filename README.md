@@ -1,77 +1,40 @@
-# ReplyPilot v1.8 — Local Windows Connection Manager (No Docker)
+# ReplyPilot AI — Netlify v1.9 · Global Admin Login
 
-**The v1.7 Windows batch parsing error has been corrected.** The new single Windows helper opens a browser-based LOCAL connection dashboard at `http://127.0.0.1:8799` with real WhatsApp QR and Instagram login controls. Connect WhatsApp, Instagram, or both; status shows live events, and you can stop either service from the page. The main ReplyPilot website, Admin Portal, Cloudflare AI, Neon data, conversations, and Daily Brief are preserved.
+A multi-user AI-powered inbox SaaS for WhatsApp and Instagram with Cloudflare Workers AI, conversation memory, training/coaching, daily chat summaries, per-user controls and an Admin Portal.
 
-Upgrade your **existing Netlify GitHub repository** with this package (do not create a new database or change `ENCRYPTION_KEY`). Download the one helper ZIP in Connections, extract and run `START-REPLYPILOT-WINDOWS.bat`, then paste the Cloud API URL and companion key on the LOCAL dashboard. **Do not upload local `.env` or session files.** See [the v1.8 Windows guide](docs/LOCAL-WINDOWS-CONNECTION-MANAGER.md).
+## What's new in v1.9
 
----
+**Exclusive Global Admin login** at `/admin.html`: the only authorized owner identity is `ninadxbuilds@gmail.com`. Rather than using manual database scripts, the owner configures `GLOBAL_ADMIN_PASSWORD` in the Netlify Production Functions environment, redeploys, and signs in from the dedicated form. The backend validates the password, creates/promotes the owner account if needed and issues an elevated admin session. Ordinary user sessions cannot access Admin APIs, even if the user happens to share the owner email. Password changes invalidate previous elevated sessions. See [Global Admin guide](docs/GLOBAL-ADMIN-LOGIN.md).
 
-# ReplyPilot AI Cloud v1.7 - Browser Pairing
+The v1.8 Windows Connection Manager remains included and unchanged. It provides the QR pairing and Instagram local login controls at `http://127.0.0.1:8799`. Using unofficial personal messaging integrations requires a running Windows helper, and may lead to account restrictions. Official business messaging integrations remain optional.
 
-**What's new:** WhatsApp QR pairing and personal Instagram account login are now visible **directly inside Connections**. A running Windows companion remains necessary for unofficial personal accounts, but users no longer scan QR codes from terminals or enter Instagram passwords there. See [step-by-step upgrade guide](docs/ON-PAGE-WHATSAPP-INSTAGRAM.md).
+## Project architecture
 
-# Deployment fix v1.7
+- `public/` — frontend UI (`/` user dashboard; `/admin.html` dedicated admin login & console; unified Windows download).
+- `netlify/functions/api.mjs` — Netlify-compatible HTTP API adapter for `api/index.js`.
+- `netlify/functions/daily-brief.mjs` — scheduled AI brief worker.
+- `lib/` — authentication, single-owner authorization, encrypted credentials, Neon persistence, messaging logic, AI and admin controls.
+- `companion/unified-windows/` — one Windows connection helper with local QR / Instagram login controls.
+- `tests/` — Node.js backend and security tests.
+- `docs/` — setup, deployment and security guidance.
 
-**If Netlify failed because of two old Windows helper ZIPs**, read [docs/FIX-NETLIFY-FAILED-DEPLOY.md](docs/FIX-NETLIFY-FAILED-DEPLOY.md). This package preserves the v1.7 UI, Admin Portal, Cloudflare integration and unified Windows helper.
+## Required Netlify environment variables
 
-# ReplyPilot AI Cloud v1.7 — Netlify Edition
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | Neon PostgreSQL pooled connection URL (keep unchanged when upgrading) |
+| `ENCRYPTION_KEY` | 64-hex-character encryption key (keep unchanged when upgrading) |
+| **`GLOBAL_ADMIN_PASSWORD`** | New strong unique password, 16-200 characters, stored only as Netlify Function secret |
+| `APP_URL` | Optional production URL, e.g. `https://YOUR-SITE.netlify.app` |
 
-**A self-deployable AI inbox SaaS beta**, repackaged for GitHub -> Netlify, with the original ReplyPilot Admin Portal.
+Never commit any production secrets, tokens or messaging session files to GitHub. The owner email is fixed in server-side code; it is **not** authenticated merely because someone typed that address.
 
-## Includes
+## Deploy and verify
 
-- Multi-user authentication and separate workspace data in Neon PostgreSQL.
-- Admin Portal at `/admin.html` with role checks on every admin API endpoint, global feature flags, per-user overrides, suspension and audit logs.
-- User-provided Cloudflare Workers AI inference, AI Playground, Teach Your Assistant lessons and knowledge base.
-- WhatsApp and Instagram inbox; each channel can independently use **Personal/Companion** (default) or **Official** (optional). One **all-in-one Windows helper ZIP** supports WhatsApp only, Instagram only or Both via a single launcher and shared connection key.
-- Contact conversation memory, scrollable conversation history, human takeover and daily briefs.
-- Built-in daily Netlify Scheduled Function (small-workspace pilot only).
+Deploy the complete package via GitHub -> Netlify, then in the root folder run `npm run prepare:site && npm run check && npm test` to validate your working copy before committing changes. Netlify uses the same build steps. After publishing, open `/admin.html` to sign in as Global Admin and configure feature flags.
 
-## Netlify architecture
+[Quick Start](QUICKSTART.md) · [Detailed Netlify Deployment](docs/DEPLOY-NETLIFY.md) · [Admin Setup](docs/GLOBAL-ADMIN-LOGIN.md)
 
-```text
-Browser -> Netlify CDN (public/index.html, public/admin.html)
-        -> /api Netlify Function -> Neon PostgreSQL
-                                 -> Cloudflare Workers AI (user-owned credentials)
-Personal WhatsApp/Instagram -> unified optional Windows helper (one or both channel processes) -> /api
-```
+## Test status
 
-## Deploy instructions
-
-See **[docs/DEPLOY-NETLIFY.md](docs/DEPLOY-NETLIFY.md)** for the complete setup and source of every value. For administrator setup, see **[docs/ADMIN-NETLIFY.md](docs/ADMIN-NETLIFY.md)**.
-
-Netlify stores the service credentials `DATABASE_URL` and `ENCRYPTION_KEY`. Each signed-in customer supplies their **own** Cloudflare Account ID and API token in the dashboard. No `DASHBOARD_PASSWORD`, `BRIDGE_SECRET`, or globally shared Cloudflare token is required for this SaaS edition.
-
-The generated `.env.example` is an example only; **never commit a filled `.env` file or real credentials**. The project `.gitignore` excludes `.env` and session files. `/admin.html` is a static client and **does not bypass** backend admin-role checks.
-
-## Local checks
-
-```bash
-npm install
-npm run check
-npm test
-```
-
-To run the UI locally with a temporary test database configuration:
-
-```bash
-npm run dev
-```
-
-Without a Neon database, `/api?op=health` works but account signup and login will correctly return a configuration error. Netlify Function wrappers are in `netlify/functions/` and the deployment config is `netlify.toml`.
-
-## Not yet production verified
-
-This is a **deployable beta**. The Netlify API adapter and static/admin assets can be tested locally, but real deployment, Neon account configuration, Workers AI inference and actual WhatsApp/Instagram delivery must be validated in your accounts. In particular, personal account automations are unofficial, require a persistent companion machine and may violate platform terms or trigger restrictions.
-
-Netlify's scheduled-function limit is **30 seconds**. The included Daily Brief cron processes **at most two due workspaces** in one run; for a commercial-scale SaaS, implement durable background job processing and recovery. Scheduled reports and AI output are not guaranteed to succeed in every run.
-
-## Existing Vercel deployments
-
-You can migrate the **same Neon database** and `ENCRYPTION_KEY`, preserving accounts and records. Back up the database first. Prevent the old Vercel cron or companion services from continuing to process messages while switching URLs, or you may get duplicated sending. See `docs/MIGRATE-FROM-VERCEL.md`.
-
-## One Windows download (new in v1.7)
-
-Website visitors now download exactly **one** ZIP: `public/downloads/ReplyPilot-Windows-All-in-One.zip`. Extract it and run `START-REPLYPILOT-WINDOWS.bat`. Choose WhatsApp only, Instagram only, or Both. This ZIP contains both connector implementations but **no runtime executables** or account credentials: WhatsApp requires Node.js 22+, Instagram requires Python 3.11+. The launcher prompts for one Cloud API URL and companion key. See [docs/WINDOWS-COMPANION.md](docs/WINDOWS-COMPANION.md).
-
-Maintainers: after editing `companion/unified-windows`, rebuild the static ZIP with `python scripts/build-windows-bundle.py` and commit the updated ZIP. The build command does not synthesize a new bundle automatically.
+89 automated tests passed and desktop/mobile Global Admin sign-in UI was checked with a mocked API; no real production deployment, credentials or messaging accounts were accessed. Test the live instance before allowing public customers. Strong passwords are required; add MFA and operational protections before broad commercial launch.

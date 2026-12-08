@@ -9,6 +9,7 @@ import { getMessagePage } from '../lib/history.js';
 import { insightsSettings, setInsightsSettings, listDigests, getDigest, generateDailyDigest, contactMemory, checkDigestDate } from '../lib/insights.js';
 import { activeLessons, listLessons, saveLesson, normalizeLesson, setLessonEnabled, deleteLesson } from '../lib/coach.js';
 import { verifyPairingUpdate, verifyEncryptedLogin, pairingView } from '../lib/pairing.js';
+import { GLOBAL_ADMIN_EMAIL, adminPasswordConfigured, loginGlobalAdmin } from '../lib/global-admin.js';
 import { requireAdmin, adminSummary, adminUsers, adminUser, adminFlags, adminActivity, setGlobalFlag, setUserFlag, setUserStatus } from '../lib/admin.js';
 
 const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff',...headers}});
@@ -55,7 +56,7 @@ async function bootstrap(request,user){
     webhookUrl:`${publicAppUrl(request)}/api?op=webhook&key=${encodeURIComponent(ch.webhook_key)}`,
     verifyToken:ch.verify_token_cipher?decrypt(ch.verify_token_cipher):''}));
   const {bridge_key_hash:_bridgeKeyHash,...safePref}=pref;
-  return json({ok:true,user:{id:user.id,name:user.name,email:user.email,role:user.role},features,preferences:safePref,
+  return json({ok:true,user:{id:user.id,name:user.name,email:user.email,role:user.role,adminVerified:user.admin_verified===true},features,preferences:safePref,
     cloudflare:cf[0]?{configured:true,accountId:cf[0].account_id,model:cf[0].model,checkedAt:cf[0].checked_at,lastError:cf[0].last_error}:{configured:false,model:DEFAULT_MODEL},
     channels:channelsSafe,insights,stats:stats[0]||{conversations:0,inbound:0,sent:0,queued:0},events,models:MODELS,
     connectorNote:'Personal WhatsApp / Instagram accounts need a running Windows companion; Netlify alone cannot host an always-on personal-account session.'});
@@ -193,12 +194,22 @@ async function adminApi(request,method,op,url,user){
 }
 async function handle(request,method){
   const url=new URL(request.url);const op=url.searchParams.get('op')||'health';
-  if(method==='GET' && op==='health') return json({ok:true,name:'ReplyPilot Cloud',version:'1.8.0',configured:requirements()});
+  if(method==='GET' && op==='health') return json({ok:true,name:'ReplyPilot Cloud',version:'1.9.0',configured:requirements()});
   if(!requirements().database||!requirements().encryption) return fail('Deployment setup incomplete: configure DATABASE_URL and ENCRYPTION_KEY in Netlify, then redeploy.',503);
   await ensureSchema();
   if(op==='webhook' && (method==='GET'||method==='POST')) return webhook(request,method,url);
   if(['bridge-in','bridge-ack','bridge-poll','bridge-status','bridge-auth-next'].includes(op)) return bridgeApi(request,method,op,url);
   if(method==='POST') verifyRequestOrigin(request);
+  if(method==='GET' && op==='admin-config') {
+    return json({ok:true,adminEmail:GLOBAL_ADMIN_EMAIL,passwordConfigured:adminPasswordConfigured()});
+  }
+  if(method==='POST' && op==='admin-login') {
+    const data=await readBody(request,3000);
+    const user=await loginGlobalAdmin(data.email,data.password);
+    const token=await newSession(user.id,{adminVerified:true});
+    return json({ok:true,user:{id:user.id,name:user.name,email:user.email,role:user.role}},200,
+      {'set-cookie':sessionCookie(request,token)});
+  }
 
   if(method==='POST' && op==='register') {
     if(!await canRegister()) return fail('New registrations are temporarily disabled by the platform administrator.',403);
@@ -456,7 +467,7 @@ async function endpoint(request,method){
     const safe=(err?.message||'Unexpected error').slice(0,300);
     console.error('ReplyPilot request failed', {op:new URL(request.url).searchParams.get('op'),status:code,reason:safe});
     // Do not reflect raw SQL/database errors to people using the hosted app.
-    if(code>=500 && !/^(Cloudflare AI error|Cloudflare is unreachable|Meta delivery failed|Cloudflare returned no text|Cloudflare AI is not configured|Server configuration)/.test(safe))
+    if(code>=500 && !/^(Cloudflare AI error|Cloudflare is unreachable|Meta delivery failed|Cloudflare returned no text|Cloudflare AI is not configured|Server configuration|Global Admin is not configured)/.test(safe))
       return fail('Server error. Check your Netlify function logs, Neon connection and environment variables.',503);
     return fail(safe,code);
   }
