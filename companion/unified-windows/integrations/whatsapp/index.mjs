@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import makeWASocket, {useMultiFileAuthState,DisconnectReason} from '@whiskeysockets/baileys';
 import pino from 'pino';
 import qrTerminal from 'qrcode-terminal';
+import qrcode from 'qrcode';
 
 const helperDir = dirname(fileURLToPath(import.meta.url));
 // Both channels read one shared configuration from the extracted ZIP root.
@@ -25,6 +26,10 @@ function remember(file,map,key,value){map[key]=value;if(Object.keys(map).length>
 async function cloud(op,method='GET',payload=null){const separator=apiUrl.includes('?')?'&':'?';const url=`${apiUrl}${separator}op=${op}${op==='bridge-poll'?'&platform=whatsapp':''}`;
   const response=await fetch(url,{method,headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:payload?JSON.stringify(payload):undefined,signal:AbortSignal.timeout(30000)});
   const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(`Cloud error: ${String(data.error||response.status).slice(0,180)}`);return data;}
+async function publishPairing(status, extra={}) {
+  try { await cloud('bridge-status','POST',{platform:'whatsapp',status,...extra}); }
+  catch(err) { console.warn('[PAIRING] Could not update dashboard:',err.message); }
+}
 function unwrap(root){let msg=root;for(let i=0;i<4;i++){msg=msg?.ephemeralMessage?.message||msg?.viewOnceMessage?.message||msg?.viewOnceMessageV2?.message||msg;}
   return String(msg?.conversation||msg?.extendedTextMessage?.text||'').trim();}
 async function acceptIncoming(record){const jid=record.key?.remoteJid||'';if(record.key?.fromMe||!record.message||!/@(s\.whatsapp\.net|lid)$/.test(jid))return;
@@ -33,18 +38,32 @@ async function acceptIncoming(record){const jid=record.key?.remoteJid||'';if(rec
 }
 async function connect(){
   console.log('Connecting WhatsApp Web (unofficial). Use a secondary account for testing.');
+  void publishPairing('connecting');
   const {state,saveCreds}=await useMultiFileAuthState(dir);
   const sock=makeWASocket({auth:state,logger:pino({level:'silent'}),syncFullHistory:false,markOnlineOnConnect:false,printQRInTerminal:false});socket=sock;
   sock.ev.on('creds.update',saveCreds);
   sock.ev.on('messages.upsert',async e=>{if(e.type!=='notify')return;for(const record of e.messages||[])await acceptIncoming(record);});
-  sock.ev.on('connection.update',update=>{
-    if(update.qr){console.log('\nScan this QR from WhatsApp > Linked devices > Link a device:\n');qrTerminal.generate(update.qr,{small:true});}
-    if(update.connection==='open'){ready=true;retryCount=0;console.log('WhatsApp connected. Replies will be sent only when your Cloud workspace allows them.');}
+  sock.ev.on('connection.update',async update=>{
+    if(update.qr){
+      console.log('\nOpen ReplyPilot > Connections to scan the QR from WhatsApp > Linked devices. Terminal fallback:\n');
+      qrTerminal.generate(update.qr,{small:true});
+      try { await publishPairing('scan_qr',{qrDataUrl:await qrcode.toDataURL(update.qr,{margin:2,scale:5})}); }
+      catch(err){console.warn('QR rendering failed:',err.message);}
+    }
+    if(update.connection==='open'){
+      ready=true;retryCount=0;
+      void publishPairing('connected',{account:'WhatsApp linked'});
+      console.log('WhatsApp linked. The web dashboard now shows Connected.');
+    }
     if(update.connection==='close'){
       ready=false;
       const code=update.lastDisconnect?.error?.output?.statusCode;
-      if(code===DisconnectReason.loggedOut){console.error('WhatsApp logged out. Delete only auth session files to re-pair.');return;}
-      const delay=Math.min(60000,2000*Math.pow(2,Math.min(++retryCount,5)));console.log('Disconnected. Reconnecting...');setTimeout(connect,delay);
+      if(code===DisconnectReason.loggedOut){
+        void publishPairing('logged_out');console.error('WhatsApp logged out. Remove only your auth session folder and restart to re-pair.');return;
+      }
+      void publishPairing('disconnected');
+      const delay=Math.min(60000,2000*Math.pow(2,Math.min(++retryCount,5)));
+      console.log('Disconnected. Reconnecting...');setTimeout(connect,delay);
     }
   });
 }
@@ -61,4 +80,6 @@ async function poll(){
     }
   }}catch(err){console.warn('Companion check:',err.message);}
 }
-await connect();setInterval(poll,pollDelay);
+await connect();
+setInterval(poll,pollDelay);
+setInterval(()=>{if(ready)void publishPairing('connected',{account:'WhatsApp linked'});},30000);

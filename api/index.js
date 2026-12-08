@@ -8,6 +8,7 @@ import { featuresForUser, channelAvailability, featureIsOn, requireChannelFeatur
 import { getMessagePage } from '../lib/history.js';
 import { insightsSettings, setInsightsSettings, listDigests, getDigest, generateDailyDigest, contactMemory, checkDigestDate } from '../lib/insights.js';
 import { activeLessons, listLessons, saveLesson, normalizeLesson, setLessonEnabled, deleteLesson } from '../lib/coach.js';
+import { verifyPairingUpdate, verifyEncryptedLogin, pairingView } from '../lib/pairing.js';
 import { requireAdmin, adminSummary, adminUsers, adminUser, adminFlags, adminActivity, setGlobalFlag, setUserFlag, setUserStatus } from '../lib/admin.js';
 
 const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff',...headers}});
@@ -96,6 +97,34 @@ async function webhook(request,method,url){
 async function bridgeApi(request,method,op,url){
   const userId=await authenticateBridge(request);
   const platform=concise(method==='GET'?url.searchParams.get('platform'):'',20);
+  // Unofficial companion updates live pairing status. QR is encrypted at rest and short lived.
+  if(op==='bridge-status' && method==='POST'){
+    const data=verifyPairingUpdate(await readBody(request,125000));
+    const ch=await loadChannel(userId,data.platform);
+    if(!ch||ch.mode!=='companion'||!ch.enabled) return fail('Enable the personal-account channel in Connections first.',409);
+    await requireChannelFeature(userId,data.platform,'companion');
+    await query(`INSERT INTO rp_companion_pairing(user_id,platform,status,qr_cipher,public_key,account,error,expires_at,updated_at)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,CASE WHEN $4::text IS NULL THEN NULL ELSE now()+interval '75 seconds' END,now())
+      ON CONFLICT(user_id,platform) DO UPDATE SET status=$3,qr_cipher=$4,public_key=$5,
+        account=CASE WHEN $6='' THEN rp_companion_pairing.account ELSE $6 END,
+        error=$7,expires_at=CASE WHEN $4::text IS NULL THEN NULL ELSE now()+interval '75 seconds' END,updated_at=now()`,
+      [userId,data.platform,data.status,data.qr?encrypt(data.qr):null,data.publicKey||null,data.account,data.error]);
+    await query('UPDATE rp_channels SET last_seen_at=now() WHERE id=$1',[ch.id]);
+    return json({ok:true});
+  }
+  // One-time encrypted Instagram login envelope is claimed only by that user's running companion.
+  if(op==='bridge-auth-next' && method==='GET'){
+    if(platform!=='instagram') return fail('Invalid login channel.');
+    const ch=await loadChannel(userId,platform);
+    if(!ch||ch.mode!=='companion'||!ch.enabled) return fail('Enable personal Instagram first.',409);
+    await requireChannelFeature(userId,platform,'companion');
+    const rows=await query(`WITH request AS (
+      SELECT id FROM rp_companion_auth_requests WHERE user_id=$1 AND platform='instagram'
+      AND state='pending' AND expires_at>now() ORDER BY created_at ASC LIMIT 1 FOR UPDATE SKIP LOCKED
+    ) UPDATE rp_companion_auth_requests a SET state='claimed' FROM request WHERE a.id=request.id
+      RETURNING a.encrypted_command`,[userId]);
+    return json({ok:true,command:rows[0]?.encrypted_command||null});
+  }
   if(op==='bridge-poll'){
     if(!validPlatform(platform)) return fail('Invalid platform.');
     const ch=await loadChannel(userId,platform);
@@ -164,11 +193,11 @@ async function adminApi(request,method,op,url,user){
 }
 async function handle(request,method){
   const url=new URL(request.url);const op=url.searchParams.get('op')||'health';
-  if(method==='GET' && op==='health') return json({ok:true,name:'ReplyPilot Cloud',version:'1.6.0',configured:requirements()});
+  if(method==='GET' && op==='health') return json({ok:true,name:'ReplyPilot Cloud',version:'1.7.0',configured:requirements()});
   if(!requirements().database||!requirements().encryption) return fail('Deployment setup incomplete: configure DATABASE_URL and ENCRYPTION_KEY in Netlify, then redeploy.',503);
   await ensureSchema();
   if(op==='webhook' && (method==='GET'||method==='POST')) return webhook(request,method,url);
-  if(['bridge-in','bridge-ack','bridge-poll'].includes(op)) return bridgeApi(request,method,op,url);
+  if(['bridge-in','bridge-ack','bridge-poll','bridge-status','bridge-auth-next'].includes(op)) return bridgeApi(request,method,op,url);
   if(method==='POST') verifyRequestOrigin(request);
 
   if(method==='POST' && op==='register') {
@@ -349,6 +378,38 @@ async function handle(request,method){
     await audit(user.id,'ai_lesson_deleted','Assistant teaching note deleted');
     return json({ok:true});
   }
+  // Website-only pairing controls. The companion must still be running on a trusted device.
+  if(method==='GET' && op==='companion-status'){
+    const platform=concise(url.searchParams.get('platform'),20);
+    if(!validPlatform(platform)) return fail('Invalid platform.');
+    const ch=await loadChannel(user.id,platform);
+    if(!ch||ch.mode!=='companion'||!ch.enabled) return json({ok:true,pairing:{status:'not_enabled',online:false}});
+    const rows=await query(`SELECT status,qr_cipher,public_key,account,error,expires_at,updated_at
+      FROM rp_companion_pairing WHERE user_id=$1 AND platform=$2`,[user.id,platform]);
+    const view=pairingView(rows[0]);
+    if(view.hasQr && rows[0]?.qr_cipher){view.qrDataUrl=decrypt(rows[0].qr_cipher);delete view.hasQr;}
+    return json({ok:true,pairing:view});
+  }
+  if(method==='POST' && op==='companion-ig-login'){
+    const ch=await loadChannel(user.id,'instagram');
+    if(!ch||ch.mode!=='companion'||!ch.enabled) return fail('Enable personal Instagram first.',409);
+    await requireChannelFeature(user.id,'instagram','companion');
+    const data=await readBody(request,9000);
+    // The cloud only sees ciphertext; no Instagram username, password or 2FA plaintext.
+    const encrypted=verifyEncryptedLogin(data.encrypted);
+    const [pairing]=await query(`SELECT status,updated_at,public_key FROM rp_companion_pairing
+      WHERE user_id=$1 AND platform='instagram'`,[user.id]);
+    if(!pairing?.public_key||!['login_required','login_failed'].includes(pairing.status)||Date.now()-new Date(pairing.updated_at).getTime()>90000)
+      return fail('Start the Instagram Windows companion and wait for Login ready.',409);
+    const attempts=await query(`SELECT COUNT(*)::int AS count FROM rp_companion_auth_requests
+      WHERE user_id=$1 AND created_at>now()-interval '10 minutes'`,[user.id]);
+    if(Number(attempts[0]?.count||0)>=5) return fail('Too many login requests. Try again in 10 minutes.',429);
+    await query(`INSERT INTO rp_companion_auth_requests(user_id,platform,encrypted_command)
+      VALUES ($1,'instagram',$2::jsonb)`,[user.id,JSON.stringify(encrypted)]);
+    // No login data is included in audit logs or response.
+    await audit(user.id,'instagram_login_requested','Encrypted login request sent to local companion.');
+    return json({ok:true,queued:true});
+  }
   if(method==='POST' && op==='channel-save'){
     const data=await readBody(request,6000);
     const platform=concise(data.platform,20),mode=concise(data.mode,20);
@@ -376,6 +437,9 @@ async function handle(request,method){
   if(method==='POST' && op==='bridge-key'){
     const value=randomSecret();
     await query('UPDATE rp_preferences SET bridge_key_hash=$2 WHERE user_id=$1',[user.id,sha256(value)]);
+    // A rotated access key immediately invalidates outstanding QR and login exchange data.
+    await query('DELETE FROM rp_companion_auth_requests WHERE user_id=$1',[user.id]);
+    await query('DELETE FROM rp_companion_pairing WHERE user_id=$1',[user.id]);
     await audit(user.id,'companion_key_rotated','A companion key was generated; any previous key is revoked.');
     return json({ok:true,key:value,apiUrl:`${publicAppUrl(request)}/api`});
   }

@@ -1,3 +1,9 @@
+# ReplyPilot v1.7 - One Windows Helper, Pair from the Website
+
+WhatsApp QR and Instagram account login are now shown on the **main ReplyPilot Connections page** once their Windows companion process is running. Both are not maintained by Netlify alone. The helper opens your deployment in a browser automatically after selecting WhatsApp, Instagram or Both.
+
+See [Complete v1.7 Setup](ON-PAGE-WHATSAPP-INSTAGRAM.md).
+
 # Windows companion — one ZIP for WhatsApp, Instagram or Both
 
 This is the **one-download** version of ReplyPilot's optional personal-account connectors. It integrates with the existing Netlify dashboard and Admin Portal; it does **not** run the website locally. No Docker, WSL or Ollama is needed.

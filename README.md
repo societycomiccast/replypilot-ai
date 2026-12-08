@@ -1,4 +1,12 @@
-# ReplyPilot AI Cloud v1.6 — Netlify Edition
+# ReplyPilot AI Cloud v1.7 - Browser Pairing
+
+**What's new:** WhatsApp QR pairing and personal Instagram account login are now visible **directly inside Connections**. A running Windows companion remains necessary for unofficial personal accounts, but users no longer scan QR codes from terminals or enter Instagram passwords there. See [step-by-step upgrade guide](docs/ON-PAGE-WHATSAPP-INSTAGRAM.md).
+
+# Deployment fix v1.7
+
+**If Netlify failed because of two old Windows helper ZIPs**, read [docs/FIX-NETLIFY-FAILED-DEPLOY.md](docs/FIX-NETLIFY-FAILED-DEPLOY.md). This package preserves the v1.7 UI, Admin Portal, Cloudflare integration and unified Windows helper.
+
+# ReplyPilot AI Cloud v1.7 — Netlify Edition
 
 **A self-deployable AI inbox SaaS beta**, repackaged for GitHub -> Netlify, with the original ReplyPilot Admin Portal.
 
@@ -54,7 +62,7 @@ Netlify's scheduled-function limit is **30 seconds**. The included Daily Brief c
 
 You can migrate the **same Neon database** and `ENCRYPTION_KEY`, preserving accounts and records. Back up the database first. Prevent the old Vercel cron or companion services from continuing to process messages while switching URLs, or you may get duplicated sending. See `docs/MIGRATE-FROM-VERCEL.md`.
 
-## One Windows download (new in v1.6)
+## One Windows download (new in v1.7)
 
 Website visitors now download exactly **one** ZIP: `public/downloads/ReplyPilot-Windows-All-in-One.zip`. Extract it and run `START-REPLYPILOT-WINDOWS.bat`. Choose WhatsApp only, Instagram only, or Both. This ZIP contains both connector implementations but **no runtime executables** or account credentials: WhatsApp requires Node.js 22+, Instagram requires Python 3.11+. The launcher prompts for one Cloud API URL and companion key. See [docs/WINDOWS-COMPANION.md](docs/WINDOWS-COMPANION.md).
 

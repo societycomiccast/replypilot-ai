@@ -31,6 +31,16 @@ echo   [4] Set or update cloud URL and companion key
  if errorlevel 1 goto WHATSAPP
  goto MENU
 
+:: Open the same Connections page to display the live WhatsApp QR and Instagram login.
+:OPEN_DASHBOARD
+ set "RP_API="
+ if exist "%~dp0.env" for /f "tokens=1,* delims==" %%A in ('findstr /B "REPLYPILOT_API_URL=" "%~dp0.env"') do set "RP_API=%%B"
+ if defined RP_API (
+   set "RP_WEB=%RP_API:~0,-4%"
+   start "" "%RP_WEB%/?view=setup"
+ )
+ exit /b 0
+
 :NEED_CONFIG
  if exist ".env" exit /b 0
  echo.
@@ -48,6 +58,7 @@ echo   [4] Set or update cloud URL and companion key
  start "ReplyPilot - WhatsApp" /D "%~dp0" "%ComSpec%" /k ""%~dp0tools\RUN-WHATSAPP.bat""
  echo.
  echo WhatsApp started in its own console. Keep that console open.
+ call :OPEN_DASHBOARD
  pause
  goto MENU
 
@@ -59,6 +70,7 @@ echo   [4] Set or update cloud URL and companion key
  start "ReplyPilot - Instagram" /D "%~dp0" "%ComSpec%" /k ""%~dp0tools\RUN-INSTAGRAM.bat""
  echo.
  echo Instagram started in its own console. Keep that console open.
+ call :OPEN_DASHBOARD
  pause
  goto MENU
 
@@ -75,6 +87,7 @@ echo   [4] Set or update cloud URL and companion key
  echo.
  echo Both connectors were launched in two separate console windows.
  echo Keep BOTH windows open, with the PC online, to receive and send replies.
+ call :OPEN_DASHBOARD
  pause
  goto MENU
 

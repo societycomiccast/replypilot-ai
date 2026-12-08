@@ -1,14 +1,16 @@
 """Unofficial Instagram DM companion. Keep on a permitted Windows PC. No Meta support/approval."""
-import getpass
+import base64
 import json
 import os
-import ssl
 import time
 import urllib.request
 import urllib.parse
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from instagrapi import Client
+from cryptography.hazmat.primitives.asymmetric import rsa, padding
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 HERE = Path(__file__).resolve().parent
 # One shared .env for WhatsApp and Instagram lives in the extracted ZIP root.
@@ -45,44 +47,73 @@ def read_meta():
 def write_meta(data):
     META.write_text(json.dumps(data), encoding='utf-8')
 
+# Login credentials are encrypted to this companion in the user's browser.
+# The cloud stores only a 90-second encrypted envelope and cannot decrypt it.
+PRIVATE_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+PUBLIC_PEM = PRIVATE_KEY.public_key().public_bytes(
+    serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
+).decode('ascii')
+
+def publish_pairing(status, account='', error=''):
+    try:
+        payload = {'platform':'instagram','status':status,'account':account[:100],'error':error[:100]}
+        if status != 'connected':
+            payload['publicKey'] = PUBLIC_PEM
+        cloud('bridge-status', payload)
+    except Exception as exc:
+        print('[PAIRING] Dashboard update failed:',type(exc).__name__)
+
+def decode_b64(value):
+    return base64.urlsafe_b64decode(value + '=' * ((-len(value)) % 4))
+
+def decrypt_browser_command(command):
+    wrapped = decode_b64(command['wrappedKey'])
+    iv = decode_b64(command['iv'])
+    ciphertext = decode_b64(command['ciphertext'])
+    key = PRIVATE_KEY.decrypt(wrapped,padding.OAEP(mgf=padding.MGF1(algorithm=hashes.SHA256()),algorithm=hashes.SHA256(),label=None))
+    data = json.loads(AESGCM(key).decrypt(iv, ciphertext, None).decode('utf-8'))
+    username = str(data.get('username','')).strip()
+    password = str(data.get('password',''))
+    code = str(data.get('code','')).strip()
+    if not (1 <= len(username) <= 150 and 1 <= len(password) <= 500 and len(code) <= 20):
+        raise ValueError('Invalid login form')
+    return username, password, code
+
 client = Client()
 logged = False
+account_label = ''
 if SESSION.exists():
     try:
         client.load_settings(SESSION)
         client.account_info()
         logged = True
+        account_label = str(client.username or 'Instagram linked')[:100]
         print('Instagram existing session restored.')
-    except Exception as e:
-        print('Saved session expired:', type(e).__name__)
+    except Exception as exc:
+        print('Instagram session needs reauthentication:',type(exc).__name__)
 if not logged:
-    print('Connect a secondary test account. Login may require a security challenge in Instagram.')
-    user = input('Instagram username: ').strip()
-    password = getpass.getpass('Instagram password (not saved): ')
-    code = input('2FA code if required, otherwise Enter: ').strip()
-    try:
-        client.login(user, password, verification_code=code or '')
-    except Exception as e:
-        raise SystemExit('Instagram login failed. Review account security challenge: ' + type(e).__name__)
-    client.dump_settings(SESSION)
-    print('Instagram session saved locally. Never upload auth files.')
+    print('Open ReplyPilot website > Connections > Instagram Login to sign in. No password prompt in this console.')
+    print('Instagram may challenge automated access. Use a secondary account for testing.')
+    publish_pairing('login_required')
+else:
+    publish_pairing('connected',account_label)
+
 meta = read_meta()
 if not META.exists():
     meta['connected_at'] = datetime.now(timezone.utc).isoformat()
     write_meta(meta)
-self_id = str(client.user_id)
-print('Instagram companion ready. Poll interval:', PERIOD, 'seconds. Unofficial login; use at your own risk.')
+print('Instagram companion running. Poll interval:', PERIOD, 'seconds. Unofficial login; use at your own risk.')
 
 def receive():
     threads = client.direct_threads(amount=20, thread_message_limit=8)
     cutoff = datetime.fromisoformat(meta['connected_at'])
     seen = meta.setdefault('seen', {})
     for thread in threads:
-        participants = [u for u in thread.users if str(u.pk) != self_id]
+        participants = [u for u in thread.users if str(u.pk) != str(client.user_id)]
         if len(participants) != 1: continue
         for msg in reversed(thread.messages):
             message_id = str(msg.id)
-            if message_id in seen or str(msg.user_id) == self_id or msg.item_type != 'text' or not (msg.text or '').strip(): continue
+            if message_id in seen or str(msg.user_id) == str(client.user_id) or msg.item_type != 'text' or not (msg.text or '').strip(): continue
             when = msg.timestamp
             if not when: continue
             if when.tzinfo is None: when = when.replace(tzinfo=timezone.utc)
@@ -116,14 +147,48 @@ def send_jobs():
                 except Exception:pass
 
 failure_count = 0
+last_pairing = 0.0
 while True:
     try:
+        if not logged:
+            if time.monotonic() - last_pairing > 25:
+                publish_pairing('login_required')
+                last_pairing = time.monotonic()
+            request = cloud('bridge-auth-next', platform='instagram')
+            command = request.get('command')
+            if command:
+                publish_pairing('logging_in')
+                try:
+                    user, password, code = decrypt_browser_command(command)
+                    client = Client()
+                    client.login(user, password, verification_code=code or '')
+                    client.dump_settings(SESSION)
+                    logged = True
+                    account_label = str(client.username or user)[:100]
+                    if not META.exists():
+                        meta['connected_at'] = datetime.now(timezone.utc).isoformat()
+                        write_meta(meta)
+                    print('Instagram authenticated locally. Dashboard shows connection status.')
+                    publish_pairing('connected',account_label)
+                    last_pairing = time.monotonic()
+                except Exception as exc:
+                    # Only exception type is transmitted, never username, password, code or raw error text.
+                    print('Instagram login attempt did not succeed:',type(exc).__name__)
+                    publish_pairing('login_failed',error=type(exc).__name__)
+                    last_pairing = time.monotonic()
+            time.sleep(4)
+            continue
+        if time.monotonic() - last_pairing > 25:
+            publish_pairing('connected',account_label)
+            last_pairing = time.monotonic()
         receive()
         send_jobs()
         failure_count = 0
+        time.sleep(PERIOD)
     except KeyboardInterrupt:
         break
     except Exception as exc:
         failure_count += 1
         print('Companion interrupted:',type(exc).__name__, 'backing off. Check Instagram account status.')
-    time.sleep(min(3600, PERIOD * (2 ** min(failure_count, 5))))
+        publish_pairing('error',error=type(exc).__name__)
+        time.sleep(min(3600, PERIOD * (2 ** min(failure_count, 5))))

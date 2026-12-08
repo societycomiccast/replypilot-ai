@@ -1,3 +1,7 @@
+# v1.7 browser pairing update
+
+Personal WhatsApp QR and Instagram username/password/optional 2FA input now appear directly on the authenticated **Connections** page. Windows companion still required; Meta APIs optional. Credentials are browser-encrypted to the local Instagram companion; the cloud never receives plaintext. Read [setup](ON-PAGE-WHATSAPP-INSTAGRAM.md).
+
 # Connect WhatsApp and Instagram
 
 ReplyPilot Cloud defaults to companion-based personal accounts (no official Meta APIs). Official Meta webhooks are an opt-in alternative for supported business accounts. Each user configures their own channels after signup.

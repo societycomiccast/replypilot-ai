@@ -12,7 +12,7 @@ test('Netlify adapter exposes the existing /api endpoint and returns health', as
   assert.equal(res.headers.get('x-frame-options'), 'DENY');
   const payload = await res.json();
   assert.equal(payload.name, 'ReplyPilot Cloud');
-  assert.equal(payload.version, '1.6.0');
+  assert.equal(payload.version, '1.7.0');
   assert.equal(typeof payload.configured?.database, 'boolean');
 });
 

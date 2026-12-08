@@ -1,3 +1,16 @@
+# ReplyPilot v1.7 - Quick Start
+
+1. Back up, then upload the full v1.7 package to your existing Netlify GitHub repository.
+2. Keep existing `DATABASE_URL` and `ENCRYPTION_KEY` unchanged; verify Netlify deployment and `/api?op=health` version `1.7.0`.
+3. Open ReplyPilot > Connections; enable/save Personal WhatsApp and/or Personal Instagram.
+4. Download the single updated Windows helper, generate/copy your companion key, configure URL/key in its launcher, start WhatsApp/Instagram/Both.
+5. The launcher opens the **main Connections page**. Scan the WhatsApp QR there, or sign in to Instagram there with your browser-encrypted credentials.
+6. Verify actual incoming/outgoing messages with secondary accounts. Keep the companion online for personal-account replies.
+
+Detailed steps: [ON-PAGE-WHATSAPP-INSTAGRAM.md](docs/ON-PAGE-WHATSAPP-INSTAGRAM.md). No Meta API is needed by default, but it remains a user-selectable option.
+
+**v1.6.1 Netlify repair:** Read [docs/FIX-NETLIFY-FAILED-DEPLOY.md](docs/FIX-NETLIFY-FAILED-DEPLOY.md) before updating the GitHub repository.
+
 # ReplyPilot AI v1.6 — Netlify Quick Start
 
 This is the **complete Netlify repack** of ReplyPilot Cloud v1.4, **including its Admin Portal**. Docker and Ollama are not required for the web app.

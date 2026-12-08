@@ -1,6 +1,6 @@
 REPLYPILOT AI - SINGLE WINDOWS HELPER ZIP (WhatsApp + Instagram)
 =============================================================
-Version 1.6 | Personal-account mode | Docker not required
+Version 1.7 | Personal-account mode | Docker not required
 
 WHAT IS INSIDE?
 This ZIP contains BOTH unofficial client integrations. You can run WhatsApp
@@ -20,8 +20,11 @@ BEFORE STARTING
 6. Choose [1] WhatsApp only, [2] Instagram only, or [3] BOTH.
 7. On the first launch, enter the Cloud API URL + companion key ONCE.
    The shared configuration is written to .env in THIS extracted folder.
-8. WhatsApp: scan the QR in its console with WhatsApp > Linked devices.
-   Instagram: enter login credentials in its LOCAL console, not the website.
+8. The launcher opens the ReplyPilot Connections page in your browser.
+   WhatsApp: the QR appears ON THE WEB PAGE; scan it using WhatsApp > Linked devices.
+   Instagram: enter username, password and optional 2FA ON THE WEB PAGE.
+   Login fields are encrypted in the browser to the local Python companion key;
+   Netlify receives only an encrypted short-lived login command.
 9. Keep the channel console window(s) and your Windows PC running.
 
 RUNTIME REQUIREMENTS
@@ -53,3 +56,5 @@ SAFE TESTING
 - The PC must be awake and online for personal-account automation.
 
 This is a beta integration, not a Meta-supported messaging client.
+The Windows companion must stay running. Cloud-only WhatsApp Web or private Instagram
+login is not implemented. Use a secondary account during testing.

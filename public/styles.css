@@ -111,3 +111,21 @@ body>svg:first-child{position:absolute;width:0;height:0;overflow:hidden}
 .unified-helper-note { max-width:680px;font-size:10px;line-height:1.75;opacity:.9 }
 .companion-box code { padding:2px 5px; background:#223b36;border-radius:4px;color:#dcf2de }
 @media(max-width:600px) {.unified-download { width:100%;justify-content:center }.unified-helper-options span {font-size:10px}}
+
+/* v1.7 - authenticated browser pairing via one always-on companion. */
+.web-pairing{margin:14px 17px 17px;border:1px solid #466f64;border-radius:13px;padding:16px;background:linear-gradient(130deg,#1e3533,#182b36)}
+.web-pairing-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.web-pairing-header strong{font-size:13px;color:#c5f9b4}.web-pairing-header .button{padding:8px 10px;font-size:10px}
+.pairing-state{font-size:12px;line-height:1.6;color:#d4efec;margin-bottom:10px;white-space:pre-line}
+.pairing-state.connected{color:#b9f79d;font-weight:800}
+.pairing-state.error{color:#ffc2b4}
+.pairing-qr-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;margin:12px auto;padding:16px;max-width:330px;border-radius:12px;background:#e8f4ef;color:#1b3030}
+.pairing-qr-wrap img{width:245px;height:245px;max-width:100%;object-fit:contain;image-rendering:auto}
+.pairing-qr-wrap small{font-size:11px;line-height:1.55;text-align:center;color:#31443c}
+.pairing-hint{font-size:10px;line-height:1.65;color:#91b7b3;margin:10px 0 0}
+#ig-browser-login{display:grid;gap:11px;margin-top:13px}
+#ig-browser-login[hidden]{display:none!important}
+#ig-browser-login small{font-size:10px;line-height:1.6;color:#b6cfd0}
+#ig-browser-login .field{margin:0}
+#ig-browser-login input{width:100%}
+@media(max-width:650px){.web-pairing{margin:12px;padding:12px}.web-pairing-header{flex-wrap:wrap}.pairing-qr-wrap{padding:8px}}

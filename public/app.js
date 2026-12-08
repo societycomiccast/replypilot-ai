@@ -5,7 +5,7 @@ const esc = (value='')=>String(value??'').replace(/[&<>"']/g, v=>({'&':'&amp;','
 const iso = val => val ? new Date(val).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
 const short = val => String(val||'').slice(0,2).toUpperCase();
 const sleep = ms => new Promise(resolve=>setTimeout(resolve,ms));
-const state={user:null,data:null,threads:[],activeThread:null,threadData:null,filter:'',view:'overview',authMode:'login',chat:{threadId:null,messages:[],hasMore:false,nextCursor:null},loadingOlder:false,openThreadSeq:0,coach:{lastQuestion:'',lastReply:'',previewReply:'',lessons:[]},insights:{settings:null,dates:[],current:null,selectedDate:''}};
+const state={user:null,data:null,threads:[],activeThread:null,threadData:null,filter:'',view:'overview',authMode:'login',chat:{threadId:null,messages:[],hasMore:false,nextCursor:null},loadingOlder:false,openThreadSeq:0,coach:{lastQuestion:'',lastReply:'',previewReply:'',lessons:[]},insights:{settings:null,dates:[],current:null,selectedDate:''},pairings:{}};
 let toastTimer;
 function toast(message,error=false){const el=$('#toast');el.textContent=message;el.classList.toggle('error',error);el.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('visible'),5000);}
 async function api(op,{method='GET',body,params={}}={}){
@@ -32,6 +32,7 @@ async function bootstrap(){
   try{
     const data=await api('bootstrap');state.data=data;state.user=data.user;
     visibility('app');renderAll();
+    if(new URLSearchParams(window.location.search).get('view')==='setup')switchView('setup');
   }catch(error){if(error.status===401){authScreen();return;}if(error.status===503){showConfig(null,error.message);return;}authScreen();toast(error.message,true);}
 }
 function authTab(mode){state.authMode=mode;$('#tab-login').classList.toggle('active',mode==='login');$('#tab-register').classList.toggle('active',mode==='register');$('#name-field').hidden=mode!=='register';$('#auth-name').required=mode==='register';$('#auth-submit').innerHTML=(mode==='login'?'Log in':'Create account')+' <svg><use href="#ic-arrow"/></svg>';$('#auth-password').autocomplete=mode==='login'?'current-password':'new-password';$('#auth-error').hidden=true;}
@@ -40,7 +41,7 @@ function switchView(view){
   state.view=view;$$('.page').forEach(x=>x.classList.toggle('active',x.id===`view-${view}`));$$('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===view));
   const names={overview:['Overview','Dashboard'],inbox:['Conversations','Unified inbox'],setup:['Connections','Get started'],studio:['AI Studio','Personalization'],brief:['Daily brief','AI conversation insights'],activity:['Activity log','Events'],help:['Help','Setup guide']};
   $('#top-section').textContent=names[view][0];$('#top-trail').textContent=names[view][1];window.scrollTo({top:0,behavior:'instant'});
-  if(view==='inbox')loadInbox();if(view==='brief')loadBriefs();if(view==='activity')loadActivity();
+  if(view==='inbox')loadInbox();if(view==='setup')void refreshPairings();if(view==='brief')loadBriefs();if(view==='activity')loadActivity();
 }
 function channel(platform){return state.data?.channels?.find(c=>c.platform===platform)||null;}
 function renderAll(){
@@ -99,10 +100,76 @@ function toggleOfficialFields(p){
   form.querySelector('[name="enabled"]').disabled=feats[p]?.enabled===false || feats[p+'_'+(isOfficial?'official':'personal')]?.enabled===false;
   form.querySelector('.official-fields').hidden=!isOfficial;
   form.querySelector('.companion-fields').hidden=isOfficial;
+  $(`#${p==='whatsapp'?'wa-pairing-panel':'ig-login-panel'}`).hidden=isOfficial;
   form.querySelector('.method-hint').textContent=isOfficial
     ? 'Optional: this method requires a Meta Developer app, credentials and webhook setup.'
-    : (p==='whatsapp' ? 'Default: QR pairing in a separate running helper. No Meta Developer app needed.' : 'Default: Instagram login runs locally in a separate helper, not on this website.');
+    : (p==='whatsapp' ? 'Default: QR pairing is displayed directly on this page while the companion runs.' : 'Default: sign in below; encrypted credentials go only to the running companion.');
 }
+
+// Browser pairing uses the companion's live status; Netlify never runs a personal-account session.
+async function refreshPairings(){
+  if(!state.user || state.view!=='setup')return;
+  for(const p of ['whatsapp','instagram']){
+    const ch=channel(p), mode=$(`#${p==='whatsapp'?'wa':'ig'}-mode`).value;
+    if(mode!=='companion')continue;
+    if(!ch?.enabled || ch.mode!=='companion'){
+      renderPairing(p,{status:'not_enabled',online:false});continue;
+    }
+    try{
+      const response=await api('companion-status',{params:{platform:p}});
+      state.pairings[p]=response.pairing;
+      renderPairing(p,response.pairing);
+    }catch(err){renderPairing(p,{status:'error',online:false,error:err.message});}
+  }
+}
+function renderPairing(platform,data){
+  const isWa=platform==='whatsapp';
+  const text=$(isWa?'#wa-pair-state':'#ig-pair-state');
+  const qr=$('#wa-qr-wrap'),img=$('#wa-pair-qr'),form=$('#ig-browser-login');
+  const messages={
+    not_enabled:'Enable this personal-account channel and click Save first.',
+    offline:'Helper offline. Download the single Windows ZIP, configure your cloud key, and start this channel. Pairing will appear here.',
+    connecting:'Connecting to the messaging service...',
+    scan_qr:'QR ready. Scan from WhatsApp on your phone > Linked devices > Link a device.',
+    connected:`Connected${data.account?' as '+data.account:''}. Keep the Windows companion running for replies.`,
+    disconnected:'Connection interrupted. Restart or reconnect the Windows helper.',
+    logged_out:'WhatsApp signed out. Clear only its local auth session and restart the helper to get a new QR.',
+    login_required:'Instagram login ready. Enter your credentials below to authenticate on your own running computer.',
+    logging_in:'Instagram is checking your login. Approve any security prompt in the Instagram app.',
+    login_failed:`Instagram login failed${data.error?' ('+data.error+')':''}. Check credentials, 2FA, or Instagram security prompts and retry.`,
+    error:`Companion error${data.error?': '+data.error:''}. Check the helper console for details.`
+  };
+  text.textContent=messages[data.status]||'Waiting for companion status...';
+  text.classList.toggle('connected',data.status==='connected');
+  text.classList.toggle('error',data.status==='error'||data.status==='login_failed');
+  if(isWa){
+    const visible=data.status==='scan_qr' && typeof data.qrDataUrl==='string';
+    qr.hidden=!visible;
+    if(visible&&img.src!==data.qrDataUrl)img.src=data.qrDataUrl;
+    if(!visible)img.removeAttribute('src');
+  }else{
+    const loginReady=['login_required','login_failed'].includes(data.status)&&Boolean(data.publicKey)&&data.online===true;
+    form.hidden=!loginReady;
+  }
+}
+function base64UrlOf(bytes){
+  let out='';for(const v of new Uint8Array(bytes))out+=String.fromCharCode(v);
+  return btoa(out).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+async function encryptInstagramForCompanion({username,password,code},pem){
+  if(!crypto?.subtle)throw new Error('This browser must use HTTPS for secure login.');
+  const base64=pem.replace(/-----BEGIN PUBLIC KEY-----|-----END PUBLIC KEY-----/g,'').replace(/\s/g,'');
+  const der=Uint8Array.from(atob(base64),x=>x.charCodeAt(0));
+  const publicKey=await crypto.subtle.importKey('spki',der,{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
+  const symmetricKey=crypto.getRandomValues(new Uint8Array(32));
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const aes=await crypto.subtle.importKey('raw',symmetricKey,{name:'AES-GCM'},false,['encrypt']);
+  const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},aes,new TextEncoder().encode(JSON.stringify({username,password,code})));
+  const wrapped=await crypto.subtle.encrypt({name:'RSA-OAEP'},publicKey,symmetricKey);
+  symmetricKey.fill(0);
+  return {wrappedKey:base64UrlOf(wrapped),iv:base64UrlOf(iv),ciphertext:base64UrlOf(ciphertext)};
+}
+
 function renderStudio(){const pref=state.data.preferences;$('#ai-business').value=pref.business_name||'';$('#ai-tone').value=pref.tone||'Friendly & concise';$('#ai-prompt').value=pref.prompt||'';$('#ai-knowledge').value=pref.knowledge||'';$('#ai-max').value=pref.max_reply_tokens||170;$('#ai-max-value').textContent=$('#ai-max').value;$('#ai-auto').checked=pref.auto_enabled;$('#ai-pilot').checked=pref.pilot_mode;}
 function collectPreferences(){return {businessName:$('#ai-business').value,prompt:$('#ai-prompt').value,knowledge:$('#ai-knowledge').value,tone:$('#ai-tone').value,maxReplyTokens:Number($('#ai-max').value),autoEnabled:$('#ai-auto').checked,pilotMode:$('#ai-pilot').checked};}
 async function savePreferences(button){return busy(button,async()=>{const response=await api('preferences',{method:'POST',body:collectPreferences()});if(response.ok){toast('Assistant settings saved.');state.data.preferences={...state.data.preferences,business_name:$('#ai-business').value,prompt:$('#ai-prompt').value,knowledge:$('#ai-knowledge').value,tone:$('#ai-tone').value,max_reply_tokens:Number($('#ai-max').value),auto_enabled:$('#ai-auto').checked,pilot_mode:$('#ai-pilot').checked};renderOverview();$('#global-toggle').checked=$('#ai-auto').checked;}});}
@@ -324,7 +391,7 @@ $('#auth-form').addEventListener('submit',async(event)=>{event.preventDefault();
 });
 $$('[data-view]').forEach(button=>button.addEventListener('click',()=>switchView(button.dataset.view)));
 document.addEventListener('click',async event=>{const go=event.target.closest('[data-go]');if(go){switchView(go.dataset.go);return;}const cp=event.target.closest('[data-copy-text]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copyText);toast('Copied to clipboard.');}catch{toast('Copy is unavailable. Select the text manually.',true);}return;}const codeCopy=event.target.closest('[data-copy]');if(codeCopy){try{await navigator.clipboard.writeText(document.getElementById(codeCopy.dataset.copy).textContent);toast('Copied to clipboard.');}catch{toast('Copy unavailable. Select the text manually.',true);}return;}const thread=event.target.closest('[data-thread]');if(thread){await openThread(thread.dataset.thread);}});
-$('#logout').addEventListener('click',async()=>{try{await api('logout',{method:'POST',body:{}});}catch{}state.data=null;state.user=null;state.coach={lastQuestion:'',lastReply:'',previewReply:'',lessons:[]};state.chat={threadId:null,messages:[],hasMore:false,nextCursor:null};state.insights={settings:null,dates:[],current:null,selectedDate:''};authScreen();});
+$('#logout').addEventListener('click',async()=>{try{await api('logout',{method:'POST',body:{}});}catch{}state.data=null;state.user=null;state.coach={lastQuestion:'',lastReply:'',previewReply:'',lessons:[]};state.chat={threadId:null,messages:[],hasMore:false,nextCursor:null};state.insights={settings:null,dates:[],current:null,selectedDate:''};state.pairings={};$('#ig-login-password').value='';$('#ig-login-2fa').value='';$('#wa-pair-qr').removeAttribute('src');authScreen();});
 $('#refresh-overview').addEventListener('click',()=>busy($('#refresh-overview'),async()=>{await refreshStats();toast('Dashboard refreshed.');}));
 $('#refresh-inbox').addEventListener('click',()=>busy($('#refresh-inbox'),loadInbox));
 $('#refresh-activity').addEventListener('click',()=>busy($('#refresh-activity'),loadActivity));
@@ -351,9 +418,28 @@ for(const p of ['whatsapp','instagram']){
   $(`#${p==='whatsapp'?'wa':'ig'}-mode`).addEventListener('change',()=>toggleOfficialFields(p));
   $(`#form-${p}`).addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;const mode=fieldVal(form,'mode'),platform=p,providerId=fieldVal(form,'providerId'),accessToken=fieldVal(form,'accessToken'),appSecret=fieldVal(form,'appSecret'),enabled=form.querySelector('[name="enabled"]').checked;
     const existing=channel(platform);if(existing && existing.mode!==mode && !window.confirm(`Switch ${platform} from ${existing.mode==='official'?'official Meta API':'personal companion'} to ${mode==='official'?'official Meta API':'personal companion'}? Previous connection credentials for that channel will no longer be used.`))return;
-    await busy(form.querySelector('button[type=submit]'),async()=>{const result=await api('channel-save',{method:'POST',body:{platform,mode,providerId,accessToken,appSecret,enabled}});if(mode==='official')showWebhook($(`#${p==='whatsapp'?'wa':'ig'}-webhook`),result.webhookUrl,result.verifyToken);toast(`${p==='whatsapp'?'WhatsApp':'Instagram'} configuration saved. ${mode==='companion'?'Start your Windows companion to connect.':'Complete the Meta webhook configuration next.'}`);await refreshStats();renderSetup();});
+    await busy(form.querySelector('button[type=submit]'),async()=>{const result=await api('channel-save',{method:'POST',body:{platform,mode,providerId,accessToken,appSecret,enabled}});if(mode==='official')showWebhook($(`#${p==='whatsapp'?'wa':'ig'}-webhook`),result.webhookUrl,result.verifyToken);toast(`${p==='whatsapp'?'WhatsApp':'Instagram'} configuration saved. ${mode==='companion'?'Start your helper; pairing will appear on this Connections page.':'Complete the Meta webhook configuration next.'}`);await refreshStats();renderSetup();await refreshPairings();});
   });
 }
+$('#wa-pair-refresh').addEventListener('click',()=>busy($('#wa-pair-refresh'),refreshPairings));
+$('#ig-pair-refresh').addEventListener('click',()=>busy($('#ig-pair-refresh'),refreshPairings));
+$('#ig-browser-login').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const pairing=state.pairings?.instagram;
+  if(!pairing?.publicKey)return toast('Start your Instagram Windows companion and wait until it says Login ready.',true);
+  await busy($('#ig-login-submit'),async()=>{
+    const username=$('#ig-login-username').value.trim();
+    const password=$('#ig-login-password').value;
+    const code=$('#ig-login-2fa').value.trim();
+    if(!username||!password)return toast('Instagram username and password are required.',true);
+    const encrypted=await encryptInstagramForCompanion({username,password,code},pairing.publicKey);
+    $('#ig-login-password').value='';$('#ig-login-2fa').value='';
+    await api('companion-ig-login',{method:'POST',body:{encrypted}});
+    renderPairing('instagram',{status:'logging_in',online:true});
+    toast('Encrypted login sent to your running Instagram helper. Check this page for the result.');
+    await sleep(1200);await refreshPairings();
+  });
+});
 $('#generate-bridge').addEventListener('click',async()=>busy($('#generate-bridge'),async()=>{if(!window.confirm('Generating a new companion key revokes your previous key. Continue?'))return;const data=await api('bridge-key',{method:'POST',body:{}});$('#bridge-key').textContent=data.key;$('#bridge-url').textContent=data.apiUrl;$('#bridge-reveal').hidden=false;toast('New companion key created. Save it now — it is shown only once.');}));
 $('#playground-form').addEventListener('submit',async e=>{
   e.preventDefault();const text=$('#playground-message').value.trim();if(!text)return;
@@ -401,3 +487,4 @@ $('#search-threads').addEventListener('input',renderThreadList);
 $$('.filter-row .filter').forEach(button=>button.addEventListener('click',()=>{state.filter=button.dataset.platform;$$('.filter-row .filter').forEach(x=>x.classList.toggle('active',x===button));loadInbox();}));
 $('#mobile-nav-trigger').addEventListener('click',()=>switchView('setup'));
 load();
+setInterval(()=>{if(!document.hidden && state.view==='setup' && state.user)void refreshPairings();},8000);
