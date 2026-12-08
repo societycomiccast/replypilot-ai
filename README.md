@@ -1,0 +1,55 @@
+# ReplyPilot AI Cloud v1.5 — Netlify Edition
+
+**A self-deployable AI inbox SaaS beta**, repackaged for GitHub -> Netlify, with the original ReplyPilot Admin Portal.
+
+## Includes
+
+- Multi-user authentication and separate workspace data in Neon PostgreSQL.
+- Admin Portal at `/admin.html` with role checks on every admin API endpoint, global feature flags, per-user overrides, suspension and audit logs.
+- User-provided Cloudflare Workers AI inference, AI Playground, Teach Your Assistant lessons and knowledge base.
+- WhatsApp and Instagram inbox; each channel can independently use **Personal/Companion** (default) or **Official** (optional).
+- Contact conversation memory, scrollable conversation history, human takeover and daily briefs.
+- Built-in daily Netlify Scheduled Function (small-workspace pilot only).
+
+## Netlify architecture
+
+```text
+Browser -> Netlify CDN (public/index.html, public/admin.html)
+        -> /api Netlify Function -> Neon PostgreSQL
+                                 -> Cloudflare Workers AI (user-owned credentials)
+Personal WhatsApp/Instagram -> separate optional Windows connector -> /api
+```
+
+## Deploy instructions
+
+See **[docs/DEPLOY-NETLIFY.md](docs/DEPLOY-NETLIFY.md)** for the complete setup and source of every value. For administrator setup, see **[docs/ADMIN-NETLIFY.md](docs/ADMIN-NETLIFY.md)**.
+
+Netlify stores the service credentials `DATABASE_URL` and `ENCRYPTION_KEY`. Each signed-in customer supplies their **own** Cloudflare Account ID and API token in the dashboard. No `DASHBOARD_PASSWORD`, `BRIDGE_SECRET`, or globally shared Cloudflare token is required for this SaaS edition.
+
+The generated `.env.example` is an example only; **never commit a filled `.env` file or real credentials**. The project `.gitignore` excludes `.env` and session files. `/admin.html` is a static client and **does not bypass** backend admin-role checks.
+
+## Local checks
+
+```bash
+npm install
+npm run check
+npm test
+```
+
+To run the UI locally with a temporary test database configuration:
+
+```bash
+npm run dev
+```
+
+Without a Neon database, `/api?op=health` works but account signup and login will correctly return a configuration error. Netlify Function wrappers are in `netlify/functions/` and the deployment config is `netlify.toml`.
+
+## Not yet production verified
+
+This is a **deployable beta**. The Netlify API adapter and static/admin assets can be tested locally, but real deployment, Neon account configuration, Workers AI inference and actual WhatsApp/Instagram delivery must be validated in your accounts. In particular, personal account automations are unofficial, require a persistent companion machine and may violate platform terms or trigger restrictions.
+
+Netlify's scheduled-function limit is **30 seconds**. The included Daily Brief cron processes **at most two due workspaces** in one run; for a commercial-scale SaaS, implement durable background job processing and recovery. Scheduled reports and AI output are not guaranteed to succeed in every run.
+
+## Existing Vercel deployments
+
+You can migrate the **same Neon database** and `ENCRYPTION_KEY`, preserving accounts and records. Back up the database first. Prevent the old Vercel cron or companion services from continuing to process messages while switching URLs, or you may get duplicated sending. See `docs/MIGRATE-FROM-VERCEL.md`.

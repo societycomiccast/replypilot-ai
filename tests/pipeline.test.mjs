@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {eligibility} from '../lib/pipeline.js';
+const on={auto_enabled:true,pilot_mode:true};const channel={enabled:true,mode:'companion'};const thread={allowed:true,handoff:false};
+test('global AI off blocks auto-sending',()=>assert.equal(eligibility({preferences:{...on,auto_enabled:false},cloudflareConfigured:true,channel,thread}).code,'ai_paused'));
+test('missing cloudflare connection blocks replies',()=>assert.equal(eligibility({preferences:on,cloudflareConfigured:false,channel,thread}).code,'no_ai'));
+test('disabled Instagram/WhatsApp channel blocks replies',()=>assert.equal(eligibility({preferences:on,cloudflareConfigured:true,channel:{enabled:false},thread}).code,'channel_off'));
+test('human takeover blocks AI for that contact',()=>assert.equal(eligibility({preferences:on,cloudflareConfigured:true,channel,thread:{...thread,handoff:true}}).code,'human'));
+test('pilot mode requires sender allowlist',()=>assert.equal(eligibility({preferences:on,cloudflareConfigured:true,channel,thread:{...thread,allowed:false}}).code,'pilot'));
+test('eligible messages show explicit companion delivery limitation',()=>assert.match(eligibility({preferences:on,cloudflareConfigured:true,channel,thread}).text,/Companion/i));
+test('pilot off permits all contacts once global/channel switches are on',()=>assert.equal(eligibility({preferences:{...on,pilot_mode:false},cloudflareConfigured:true,channel,thread:{...thread,allowed:false}}).ok,true));

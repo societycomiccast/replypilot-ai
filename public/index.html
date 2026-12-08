@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c121b" />
+  <meta name="description" content="ReplyPilot Cloud — one inbox for AI-powered WhatsApp and Instagram replies, powered by your Cloudflare account." />
+  <title>ReplyPilot Cloud — AI inbox studio</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="ic-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></symbol>
+  <symbol id="ic-inbox" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></symbol>
+  <symbol id="ic-setup" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/><circle cx="12" cy="12" r="9"/></symbol>
+  <symbol id="ic-ai" viewBox="0 0 24 24"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z"/></symbol>
+  <symbol id="ic-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></symbol>
+  <symbol id="ic-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 1c0 2-2.5 2-2.5 4m0 3h.01"/></symbol>
+  <symbol id="ic-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="ic-refresh" viewBox="0 0 24 24"><path d="M20 7V3l-4 4h4a8 8 0 1 0 1.4 6"/></symbol>
+  <symbol id="ic-wa" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-8 13l-1 5 5-1a9 9 0 1 0 4-17Z"/><path d="m8 9 2 2c-1 1 2 4 3 3l2 2"/></symbol>
+  <symbol id="ic-ig" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="6"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></symbol>
+  <symbol id="ic-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="ic-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+  <symbol id="ic-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14"/></symbol>
+  <symbol id="ic-send" viewBox="0 0 24 24"><path d="m3 3 18 9-18 9 3-9-3-9Zm3 9h15"/></symbol>
+  <symbol id="ic-external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-9 9"/><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></symbol>
+</svg>
+
+<div class="setup-error" id="deployment-error" hidden>
+  <div class="setup-error-card">
+    <div class="brand brand-center"><span class="brand-mark">R<span>✦</span></span><span class="brand-names">replypilot <small>CLOUD EDITION</small></span></div>
+    <div class="eyebrow">DEPLOYMENT CONFIGURATION</div>
+    <h1>One small setup before launch.</h1>
+    <p>ReplyPilot is online, but Netlify needs a database and encryption key to store user accounts and protect Cloudflare credentials.</p>
+    <div class="config-checks" id="config-checks"></div>
+    <ol><li>Create a <strong>Neon Postgres</strong> database and copy its connection string.</li><li>Add <code>DATABASE_URL</code> and <code>ENCRYPTION_KEY</code> in Netlify → Project configuration → Environment variables.</li><li>Redeploy the project to apply the changes.</li></ol>
+    <a class="button primary" href="https://docs.netlify.com/build/environment-variables/get-started/" target="_blank" rel="noreferrer">Open setup guide <svg><use href="#ic-external" /></svg></a>
+    <button class="button ghost" id="retry-deployment">Recheck connection</button>
+    <p class="tiny muted">No database credentials or Cloudflare tokens are shown in the browser.</p>
+  </div>
+</div>
+
+<section class="auth-screen" id="auth-screen" hidden>
+  <div class="auth-left">
+    <div class="brand brand-large"><span class="brand-mark">R<span>✦</span></span><span class="brand-names">replypilot <small>AI INBOX STUDIO</small></span></div>
+    <div class="auth-body">
+      <div class="pill"><span class="dot"></span> YOUR CLOUD. YOUR AI. YOUR INBOX.</div>
+      <h1>Every message.<br/><span>One thoughtful reply.</span></h1>
+      <p>Connect your own Cloudflare AI and manage your WhatsApp and Instagram conversations from one beautiful workspace.</p>
+      <div class="auth-card">
+        <div class="auth-tabs"><button class="auth-tab active" id="tab-login">Log in</button><button class="auth-tab" id="tab-register">Create account</button></div>
+        <form id="auth-form">
+          <div class="field" id="name-field" hidden><label for="auth-name">Your name</label><input id="auth-name" autocomplete="name" placeholder="Alex Morgan" maxlength="70"/></div>
+          <div class="field"><label for="auth-email">Email address</label><input id="auth-email" type="email" autocomplete="email" placeholder="you@yourbusiness.com" required/></div>
+          <div class="field"><label for="auth-password">Password</label><input id="auth-password" type="password" minlength="12" maxlength="200" autocomplete="current-password" placeholder="At least 12 characters" required/></div>
+          <p id="auth-error" class="inline-error" role="alert" hidden></p>
+          <button type="submit" class="button primary full" id="auth-submit">Log in <svg><use href="#ic-arrow" /></svg></button>
+        </form>
+      </div>
+      <div class="auth-trust"><svg><use href="#ic-lock"/></svg> Your AI key is encrypted. No shared AI account.</div>
+    </div>
+    <div class="auth-bottom">ReplyPilot Cloud v1.5 · Netlify · Built for businesses, creators and communities</div>
+  </div>
+  <div class="auth-right">
+    <div class="orb orb-one"></div><div class="orb orb-two"></div>
+    <div class="preview-window">
+      <div class="preview-head"><div class="window-dots"><b></b><b></b><b></b></div><span>LIVE INBOX PREVIEW</span><span class="tiny connected"><i></i>Cloud AI</span></div>
+      <div class="preview-chat-head"><div class="preview-avatar">WA</div><div><strong>New customer enquiry</strong><small>WhatsApp · just now</small></div></div>
+      <div class="chat-bubble other">Hey! What time is your next event?</div>
+      <div class="ai-label">✦ REPLYPILOT AI</div>
+      <div class="chat-bubble mine">Hey! 👋 Our event starts at 7:30 PM. Want me to share the details?</div>
+      <div class="preview-foot"><span><svg><use href="#ic-check" /></svg> Ready to reply</span><span>Cloudflare Workers AI</span></div>
+    </div>
+    <p class="aside-quote">“Less time in your DMs. More time building what matters.”</p>
+    <div class="aside-stars">✦ &nbsp; ONE INBOX &nbsp; · &nbsp; TWO CHANNELS &nbsp; · &nbsp; YOUR OWN MODEL &nbsp; ✦</div>
+  </div>
+</section>
+
+<div class="app" id="app" hidden>
+  <aside class="sidebar">
+    <div class="brand brand-sidebar"><span class="brand-mark">R<span>✦</span></span><span class="brand-names">replypilot <small>AI INBOX STUDIO</small></span></div>
+    <div class="workspace-picker"><span class="workspace-icon">W</span><span><small>YOUR WORKSPACE</small><strong id="workspace-name">My business</strong></span><span class="picker-chevron">⌄</span></div>
+    <div class="sidebar-group">WORKSPACE</div>
+    <nav class="nav-list" aria-label="Main navigation">
+      <button class="nav-item active" data-view="overview"><svg><use href="#ic-overview"/></svg><span>Overview</span></button>
+      <button class="nav-item" data-view="inbox"><svg><use href="#ic-inbox"/></svg><span>Conversations</span><span class="nav-badge" id="inbox-count">0</span></button>
+      <button class="nav-item" data-view="setup"><svg><use href="#ic-setup"/></svg><span>Connections & setup</span></button>
+      <button class="nav-item" data-view="studio"><svg><use href="#ic-ai"/></svg><span>AI studio</span></button>
+      <button class="nav-item" data-view="brief"><span class="brief-nav-icon">▤</span><span>Daily brief</span><span class="nav-badge">✦</span></button>
+      <button class="nav-item" data-view="activity"><svg><use href="#ic-activity"/></svg><span>Activity log</span></button>
+      <a class="nav-item" href="/admin.html" id="admin-nav" hidden><svg><use href="#ic-lock"/></svg><span>Admin portal ↗</span></a>
+    </nav>
+    <div class="sidebar-group support-label">RESOURCES</div>
+    <nav class="nav-list"><button class="nav-item" data-view="help"><svg><use href="#ic-help"/></svg><span>Setup guide</span></button></nav>
+    <div class="sidebar-spacer"></div>
+    <div class="cf-powered"><div class="cf-icon">✦</div><div><strong>Powered by Cloudflare</strong><span>Bring your own LLM key</span></div></div>
+    <div class="side-bottom"><span id="sidebar-user">Account</span><button id="logout" title="Sign out">Sign out ↗</button></div>
+  </aside>
+  <div class="main-area">
+    <header class="topbar">
+      <div class="crumb"><button id="mobile-nav-trigger" class="mobile-trigger">☰</button><strong id="top-section">Overview</strong><span>/</span><span id="top-trail">Dashboard</span></div>
+      <div class="top-actions"><span class="status-chip" id="cloud-status"><i></i> AI not connected</span>
+        <label class="top-switch"><span>AI Auto-reply</span><input id="global-toggle" type="checkbox"/><span class="switch-shape"></span></label><span class="top-avatar" id="top-avatar">U</span></div>
+    </header>
+    <main class="content"><div id="admin-policy-banner" class="tip-card" hidden style="margin:0 0 18px;border-color:#876e4a;background:#332d24;color:#f0d9ac"><strong>Platform policy:</strong> <span id="policy-banner-text"></span></div>
+      <section id="view-overview" class="page active">
+        <div class="page-header"><div><span class="overline">WORKSPACE OVERVIEW</span><h1>Welcome back <span class="wave">✦</span></h1><p>See what's happening across your AI-powered inbox.</p></div><button class="button outline" id="refresh-overview"><svg><use href="#ic-refresh"/></svg> Refresh</button></div>
+        <div class="metrics"><div class="metric"><div class="metric-top"><span>Conversations</span><span class="metric-icon purple">◎</span></div><strong id="metric-conv">0</strong><small>Across WhatsApp & Instagram</small></div>
+          <div class="metric"><div class="metric-top"><span>Incoming messages</span><span class="metric-icon blue">↙</span></div><strong id="metric-incoming">0</strong><small>Messages captured in your inbox</small></div>
+          <div class="metric"><div class="metric-top"><span>Confirmed sent</span><span class="metric-icon green">↗</span></div><strong id="metric-sent">0</strong><small>Provider/companion acknowledged</small></div>
+          <div class="metric"><div class="metric-top"><span>Awaiting delivery</span><span class="metric-icon orange">◷</span></div><strong id="metric-pending">0</strong><small>Queued for a companion</small></div></div>
+        <div class="overview-columns"><div class="primary-col">
+          <div class="spotlight"><div class="spotlight-copy"><span class="spotlight-tag">✦ POWERED BY YOUR CLOUDFLARE ACCOUNT</span><h2>Your business never<br/>misses a conversation.</h2><p>Build your assistant's personality, add knowledge and turn incoming messages into meaningful replies.</p><button class="button light" data-go="studio">Customize your AI <svg><use href="#ic-arrow" /></svg></button></div><div class="spotlight-art"><div class="art-ring r1"></div><div class="art-ring r2"></div><div class="art-center">R✦</div><span class="art-chip a1">✦ AI READY</span><span class="art-chip a2">↗ 24/7 CLOUD AI</span></div></div>
+          <div class="section-bar"><h3>Get started checklist</h3><span id="progress-label">0 of 3 completed</span></div>
+          <div class="checklist"><button data-go="setup" class="check-row"><span class="check-icon" id="check-database">✓</span><span><strong>Deploy on Netlify</strong><small>Public dashboard with encrypted storage</small></span><span>→</span></button><button data-go="setup" class="check-row"><span class="check-icon" id="check-cf">2</span><span><strong>Connect Cloudflare Workers AI</strong><small>Bring your Account ID and API token</small></span><span>→</span></button><button data-go="setup" class="check-row"><span class="check-icon" id="check-channel">3</span><span><strong>Connect a messaging channel</strong><small>Personal accounts first · Official Meta is optional</small></span><span>→</span></button></div>
+        </div><div class="secondary-col"><div class="section-bar"><h3>Message channels</h3><button class="text-link" data-go="setup">Manage ↗</button></div>
+          <div class="channel-mini"><span class="channel-icon wa"><svg><use href="#ic-wa"/></svg></span><span><strong>WhatsApp</strong><small id="wa-mini">Not connected</small></span><span class="small-indicator" id="wa-dot"></span></div>
+          <div class="channel-mini"><span class="channel-icon ig"><svg><use href="#ic-ig"/></svg></span><span><strong>Instagram</strong><small id="ig-mini">Not connected</small></span><span class="small-indicator" id="ig-dot"></span></div>
+          <div class="section-bar lower"><h3>Automation status</h3></div>
+          <div class="automation-card"><div class="autobox"><span class="auto-graphic">✦</span><span id="automation-title">Automation is paused</span><small id="automation-description">Turn on AI replies after your model and a channel are connected.</small></div><button class="button outline full" data-go="studio">Review AI settings <svg><use href="#ic-arrow"/></svg></button></div>
+          <div class="tip-card"><span>✧ PRODUCT NOTE</span><p>Cloudflare generates replies in the cloud. A personal WhatsApp or Instagram login needs an always-on companion; Netlify cannot keep that session running permanently.</p></div>
+        </div></div>
+      </section>
+
+      <section id="view-setup" class="page">
+        <div class="page-header"><div><span class="overline">GET CONNECTED</span><h1>Set up your workspace</h1><p>Three clear steps. No Docker, no Ollama, no local GPU.</p></div></div>
+        <div class="setup-steps"><div class="step-strip"><span class="step-no done">1</span><div><strong>Cloud deployment</strong><small>Netlify + Neon encrypted storage</small></div><span class="step-done">✓ Connected</span></div>
+        <div class="step-panel"><div class="step-heading"><span class="step-no">2</span><div><h2>Connect your Cloudflare AI</h2><p>Your API key stays encrypted on the server and is never exposed to other users.</p></div><span class="chip" id="cf-step-status">Not connected</span></div>
+          <form id="cloudflare-form" class="form-grid"><div class="field"><label for="cf-account">Cloudflare Account ID</label><input id="cf-account" placeholder="32-character Account ID" autocomplete="off" spellcheck="false" required/><small>Cloudflare → Workers AI → Use REST API → Account ID</small></div>
+          <div class="field"><label for="cf-model">Hosted AI model</label><select id="cf-model"><option value="@cf/google/gemma-4-26b-a4b-it">Gemma 4 26B — recommended</option><option value="@cf/zai-org/glm-4.7-flash">GLM-4.7 Flash — multilingual</option></select><small>Cloudflare hosts these models. Free allowance applies.</small></div>
+          <div class="field wide"><label for="cf-token">Workers AI API Token</label><input id="cf-token" type="password" autocomplete="off" placeholder="Paste a token (leave blank to test saved connection)"/><small>Never paste this token into GitHub. To change the saved token, enter the new one here.</small></div>
+          <div class="form-footer wide"><a href="https://developers.cloudflare.com/workers-ai/get-started/rest-api/" target="_blank" rel="noreferrer" class="text-link">Where do I find these? ↗</a><div><button type="button" id="cf-test" class="button outline">Test connection</button><button type="submit" id="cf-save" class="button primary">Test & save Cloudflare <svg><use href="#ic-arrow"/></svg></button></div></div>
+          </form><div class="form-result" id="cf-result" hidden></div>
+        </div>
+        <div class="step-panel"><div class="step-heading"><span class="step-no">3</span><div><h2>Connect your messages</h2><p>Use your existing accounts without Meta API setup by default. You can choose the official APIs separately for each platform if you prefer.</p></div></div>
+          <div class="mode-compare" aria-label="Connection method choices"><div class="mode-priority"><strong><span class="mode-tag good">DEFAULT · NO META API</span> Your personal accounts</strong><p>WhatsApp QR pairing and Instagram account login using an optional companion. No Meta Developer account or Meta API token. Requires a PC or other permitted always-on device for the connection; unofficial integrations carry restriction risks.</p></div><div class="mode-optional"><strong><span class="mode-tag blue">OPTIONAL · USER CHOICE</span> Official Meta APIs</strong><p>Only select this if you want official business messaging. Each channel can use its own connection method. Official setup is never required to connect Cloudflare AI or use a personal-account companion.</p></div></div>
+          <div class="channel-forms">
+            <div class="channel-form-card" data-platform="whatsapp"><div class="channel-card-header"><span class="channel-icon wa"><svg><use href="#ic-wa"/></svg></span><span><strong>WhatsApp</strong><small id="whatsapp-form-status">Not configured</small></span><span class="small-indicator" id="whatsapp-form-dot"></span></div>
+              <form id="form-whatsapp" data-platform="whatsapp" class="connector-form"><div class="field"><label for="wa-mode">Connection method</label><select id="wa-mode" name="mode"><option value="companion">Personal WhatsApp · QR code (default, no Meta API)</option><option value="official">Official Meta API (optional)</option></select><small class="method-hint" aria-live="polite">No Meta Developer setup; a running companion is required.</small></div>
+              <div class="companion-fields" id="wa-companion"><div class="companion-inline"><strong>Connect WhatsApp without Meta API</strong><p><b>1.</b> Enable and save this channel. <b>2.</b> Generate your companion key below. <b>3.</b> Download and start the Windows helper, then scan the QR from WhatsApp → Linked devices.</p><a class="button outline companion-download" href="/downloads/ReplyPilot-WhatsApp-Windows.zip" download>↓ Download WhatsApp helper (.zip)</a><small>Node.js required; Docker not required. Replies stop if the helper or PC is offline.</small></div></div>
+              <div class="official-fields" id="wa-official" hidden><div class="field"><label>Phone Number ID</label><input name="providerId" placeholder="WhatsApp Phone Number ID"/></div><div class="field"><label>Access token</label><input name="accessToken" type="password" placeholder="Meta WhatsApp API access token" autocomplete="off"/></div><div class="field"><label>Meta App Secret</label><input name="appSecret" type="password" placeholder="App Secret used to verify webhooks" autocomplete="off"/></div></div>
+              <label class="enable-row"><span><strong>Enable this channel</strong><small>Incoming messages appear in the inbox; AI only responds when global AI is on.</small></span><input type="checkbox" name="enabled"/></label>
+              <button type="submit" class="button primary full">Save WhatsApp connection</button><div class="webhook-info" id="wa-webhook" hidden></div></form>
+            </div>
+            <div class="channel-form-card" data-platform="instagram"><div class="channel-card-header"><span class="channel-icon ig"><svg><use href="#ic-ig"/></svg></span><span><strong>Instagram</strong><small id="instagram-form-status">Not configured</small></span><span class="small-indicator" id="instagram-form-dot"></span></div>
+              <form id="form-instagram" data-platform="instagram" class="connector-form"><div class="field"><label for="ig-mode">Connection method</label><select id="ig-mode" name="mode"><option value="companion">Personal Instagram · account login (default, no Meta API)</option><option value="official">Official Meta API (optional)</option></select><small class="method-hint" aria-live="polite">Instagram login happens locally in the helper, not on this website.</small></div>
+              <div class="companion-fields" id="ig-companion"><div class="companion-inline"><strong>Connect Instagram without Meta API</strong><p><b>1.</b> Enable and save this channel. <b>2.</b> Generate your companion key below. <b>3.</b> Download and start the Windows helper; log in locally and complete any account security challenge.</p><a class="button outline companion-download" href="/downloads/ReplyPilot-Instagram-Windows.zip" download>↓ Download Instagram helper (.zip)</a><small>Python required; Docker not required. Login may be blocked or challenged by Instagram.</small></div></div>
+              <div class="official-fields" id="ig-official" hidden><div class="field"><label>Instagram Professional Account ID</label><input name="providerId" placeholder="Instagram professional account ID"/></div><div class="field"><label>Instagram access token</label><input name="accessToken" type="password" placeholder="Token with manage_messages permission" autocomplete="off"/></div><div class="field"><label>Meta App Secret</label><input name="appSecret" type="password" placeholder="Meta App Secret for webhook verification" autocomplete="off"/></div></div>
+              <label class="enable-row"><span><strong>Enable this channel</strong><small>Only incoming conversations are eligible for automatic replies.</small></span><input type="checkbox" name="enabled"/></label>
+              <button type="submit" class="button primary full">Save Instagram connection</button><div class="webhook-info" id="ig-webhook" hidden></div></form>
+            </div>
+          </div>
+          <div class="companion-box"><div class="companion-icon">⌘</div><div><h3>Personal-account connection key (no Meta API)</h3><p>Save and enable the personal-account method above, then generate your own companion key. Download the Windows helpers directly from the buttons above and run each helper on a permitted computer. The Netlify dashboard stays available when your PC sleeps, but incoming personal-account messages and replies stop until the companion reconnects. You can switch either channel to the official method later if you choose.</p><div class="companion-actions"><button class="button outline" id="generate-bridge">Generate / rotate companion key</button><button class="text-link" data-go="help">Read connection guide ↗</button></div><div class="secret-reveal" id="bridge-reveal" hidden><label>Copy your secret now. It is only displayed once.</label><div class="copy-row"><code id="bridge-key"></code><button class="button outline" data-copy="bridge-key">Copy</button></div><label>Cloud API URL</label><div class="copy-row"><code id="bridge-url"></code><button class="button outline" data-copy="bridge-url">Copy</button></div></div></div></div>
+        </div></div>
+      </section>
+
+      <section id="view-studio" class="page"><div class="page-header"><div><span class="overline">CUSTOMIZE YOUR ASSISTANT</span><h1>AI studio <span class="wave">✦</span></h1><p>Make your AI sound like your brand — with answers grounded in your business.</p></div></div>
+        <div class="studio-columns"><form id="ai-form" class="form-panel"><div class="panel-heading"><h2>Assistant settings</h2><span class="chip subtle">Cloudflare AI</span></div>
+          <div class="field"><label for="ai-business">Your business or community name</label><input id="ai-business" maxlength="100" placeholder="e.g. ComicCast Society"/></div>
+          <div class="field"><label for="ai-tone">Response style</label><select id="ai-tone"><option>Friendly & concise</option><option>Professional & helpful</option><option>Warm & enthusiastic</option><option>Casual Hinglish</option></select></div>
+          <div class="field"><label for="ai-prompt">Assistant instructions</label><textarea id="ai-prompt" rows="5" maxlength="4000" placeholder="How should your AI speak? What should it never do?"></textarea><small>Set rules, escalation handling, language and preferred response length.</small></div>
+          <div class="field"><label for="ai-knowledge">Business knowledge and FAQs</label><textarea id="ai-knowledge" rows="8" maxlength="6500" placeholder="Opening hours, pricing, event schedules, booking links, FAQs..."></textarea><small>Only include information you can verify. Never paste passwords or personal data here.</small></div>
+          <div class="field"><label for="ai-max">Maximum response length</label><div class="range-row"><input id="ai-max" type="range" min="50" max="400" step="10" value="170"/><strong><span id="ai-max-value">170</span> tokens</strong></div></div>
+          <label class="enable-row separated"><span><strong>Automatically send AI replies</strong><small>Switch off to stop all AI sending instantly.</small></span><input id="ai-auto" type="checkbox"/></label>
+          <label class="enable-row separated"><span><strong>Pilot mode — safer testing</strong><small>Only contacts you explicitly allow receive AI replies.</small></span><input id="ai-pilot" type="checkbox" checked/></label>
+          <div class="form-footer"><span class="muted tiny">Changes apply to new messages.</span><button class="button primary" type="submit">Save assistant <svg><use href="#ic-check"/></svg></button></div>
+        </form><div class="playground-side"><div class="playground-card"><div class="playground-head"><span class="playground-icon">✦</span><div><h2>AI playground</h2><p>Real Cloudflare responses. Never sends a real DM.</p></div></div>
+            <div id="playground-result" class="playground-messages"><div class="playground-placeholder"><span>✦</span><strong>Test before you go live</strong><p>Ask your assistant a question to see exactly what it would say.</p></div></div>
+            <form id="playground-form" class="playground-form"><input id="playground-message" placeholder="Hey, when is the next event?" maxlength="2000" aria-label="Test customer message"/><button class="button primary" title="Generate with Cloudflare"><svg><use href="#ic-send"/></svg> Test</button></form>
+            <div class="playground-hint">Uses the settings you are currently editing, even before you save them. No actual WhatsApp or Instagram message is sent.</div>
+            <section class="coach-panel" id="coach-panel" aria-labelledby="coach-title">
+              <div class="coach-heading"><div class="coach-symbol">✎</div><div><h3 id="coach-title">Teach your assistant</h3><p>Test a reply, explain what to change, preview the improvement, then save your teaching note.</p></div></div>
+              <div id="coach-context" class="coach-context">Start by testing a customer message above.</div>
+              <label class="coach-label" for="coach-instruction">What should the AI do differently?</label>
+              <textarea id="coach-instruction" rows="3" maxlength="450" placeholder="e.g. When someone wants to perform, first explain ticket registration, then share the artist confirmation process."></textarea>
+              <label class="coach-label" for="coach-preferred">Preferred reply (optional)</label>
+              <textarea id="coach-preferred" rows="3" maxlength="1500" placeholder="Write an ideal reply to this customer. The AI will use it as an example, not paste it every time."></textarea>
+              <div class="coach-actions"><button type="button" id="coach-preview" class="button outline" disabled>✦ Preview better reply</button><button type="button" id="coach-save" class="button primary" disabled>✓ Save lesson</button></div>
+              <p class="coach-notice" id="coach-notice" role="status" aria-live="polite">Changes are private and are not applied to live replies until you save the lesson. This is prompt coaching, not model fine-tuning.</p>
+              <div class="coach-lessons-head"><h4>Saved lessons <span id="coach-count">0</span></h4><small>Used in future AI tests and new auto-replies</small></div>
+              <div class="coach-lessons" id="coach-lessons"><div class="coach-empty">No teaching notes saved yet. Test a message to get started.</div></div>
+            </section>
+          </div><div class="tip-card studio-tip"><span>✧ HOW IT WORKS</span><p>Personal account (default): companion receives a message → Cloudflare generates an answer → companion sends the reply. Optional official mode: Meta webhook → Cloudflare → Meta API. Every stage has a status; queued does not mean sent.</p></div></div></div>
+      </section>
+
+      <section id="view-inbox" class="page"><div class="page-header"><div><span class="overline">ALL YOUR MESSAGES</span><h1>Conversations</h1><p>WhatsApp and Instagram, side by side. No simulated messages mixed into your real inbox.</p></div><button class="button outline" id="refresh-inbox"><svg><use href="#ic-refresh"/></svg> Refresh</button></div>
+        <div class="inbox-layout"><div class="inbox-left"><div class="thread-search"><input id="search-threads" placeholder="Search conversations..." aria-label="Search conversations"/><span>⌕</span></div><div class="filter-row"><button class="filter active" data-platform="">All</button><button class="filter" data-platform="whatsapp">WhatsApp</button><button class="filter" data-platform="instagram">Instagram</button></div><div id="thread-list" class="thread-list"><div class="empty-mini">No messages yet. Connect a channel to get started.</div></div></div>
+          <div class="conversation-right" id="conversation-panel"><div class="empty-conversation"><div class="empty-convo-icon">✉</div><h3>Your conversations will appear here</h3><p>Choose a conversation to review AI status, allow the sender or take over manually.</p><button class="button outline" data-go="setup">Set up a channel <svg><use href="#ic-arrow"/></svg></button></div></div></div>
+      </section>
+
+      <section id="view-brief" class="page">
+        <div class="page-header"><div><span class="overline">YOUR DAILY AI OPERATIONS REPORT</span><h1>Daily brief <span class="wave">✦</span></h1><p>Understand what customers asked, what was sent, and what to do next. Reports stay inside your workspace.</p></div><button id="brief-refresh" class="button outline" type="button">↻ Refresh</button></div>
+        <div class="brief-layout">
+          <aside class="brief-aside">
+            <form id="brief-settings" class="brief-card">
+              <div class="brief-card-label">✦ DAILY INTELLIGENCE</div><h3>Conversation insights</h3>
+              <p class="brief-muted">Summaries use your own Cloudflare model and may consume free-tier Neurons. No summary emails are sent.</p>
+              <label class="enable-row brief-toggle"><span><strong>Automatic daily reports</strong><small>Prepare a report for the previous completed day.</small></span><input type="checkbox" id="brief-enabled"></label>
+              <label class="enable-row brief-toggle"><span><strong>Remember each contact</strong><small>Use past contact notes when replying later.</small></span><input type="checkbox" id="brief-memory" checked></label>
+              <div class="field brief-field"><label for="brief-timezone">Business timezone</label><input id="brief-timezone" list="brief-timezone-options" placeholder="Asia/Kolkata" maxlength="64" autocomplete="off" required/><datalist id="brief-timezone-options"><option value="Asia/Kolkata"></option><option value="UTC"></option><option value="America/New_York"></option><option value="Europe/London"></option><option value="Asia/Dubai"></option><option value="Asia/Singapore"></option></datalist><small>Daily reports follow the selected local calendar date.</small></div>
+              <button type="submit" class="button primary full" id="brief-save-settings">Save preferences ✓</button>
+            </form>
+            <div class="brief-card"><div class="brief-card-label">PREVIOUS REPORTS</div><div id="brief-days" class="brief-days"><div class="empty-mini">No reports yet.</div></div></div>
+          </aside>
+          <article class="brief-main">
+            <div class="brief-toolbar"><div class="brief-toolbar-title"><span class="brief-card-label">DAY-BY-DAY REVIEW</span><h2 id="brief-current-title">Your conversations, summarized</h2><small id="brief-current-status">Pick a date and generate your first brief.</small></div>
+              <div class="brief-pick"><label for="brief-date">Local date</label><input type="date" id="brief-date"/><button type="button" class="button primary" id="brief-generate">✦ Generate brief</button><button type="button" class="button outline" id="brief-regenerate" hidden>↻ Regenerate</button></div>
+            </div>
+            <div id="brief-body" class="brief-body"><div class="brief-empty"><span>✦</span><h3>Know everything that happened.</h3><p>Get a verified daily overview: customer intentions, actual messages sent, pending follow-ups, and suggestions to improve your knowledge base.</p><p>Enable automatic daily reports on the left, or generate a report for a selected day.</p></div></div>
+          </article>
+        </div>
+        <div class="brief-privacy-note"><strong>Privacy & accuracy:</strong> Report text and contact context are processed using the Cloudflare account you configured. ReplyPilot keeps summaries private to this workspace. AI-generated findings can be incorrect; verify them before acting or adding them to your knowledge base. Queued messages are not treated as delivered.</div>
+      </section>
+
+      <section id="view-activity" class="page"><div class="page-header"><div><span class="overline">TRANSPARENT ACTIVITY</span><h1>Activity log</h1><p>Check why a reply was sent, blocked, queued or failed.</p></div><button class="button outline" id="refresh-activity"><svg><use href="#ic-refresh"/></svg> Refresh</button></div><div class="activity-panel" id="activity-items"><div class="empty-mini">No activity recorded yet.</div></div></section>
+
+      <section id="view-help" class="page"><div class="page-header"><div><span class="overline">EVERYTHING YOU NEED</span><h1>Setup guide</h1><p>Deploy the dashboard first, then connect the AI, then choose how to receive messages.</p></div></div>
+        <div class="help-grid"><article class="help-card"><div class="help-number">01</div><h2>Deploy to Netlify</h2><p>Upload this repository to GitHub and import it in Netlify. Create a Neon Postgres database. Add the environment variables <code>DATABASE_URL</code> and <code>ENCRYPTION_KEY</code>, then deploy.</p><p>The database tables are created automatically when your first account is registered.</p><a href="https://docs.netlify.com/start/quickstarts/deploy-from-repository/" target="_blank" rel="noreferrer">Netlify import guide ↗</a></article>
+        <article class="help-card"><div class="help-number">02</div><h2>Bring your Cloudflare LLM</h2><p>In Cloudflare, visit Workers AI → Use REST API. Generate a Workers AI API Token and copy your Account ID. In ReplyPilot → Connections & setup, paste both and click Test & save.</p><p>Cloudflare's free inference allowance has daily limits. Check usage on your Cloudflare account.</p><a href="https://developers.cloudflare.com/workers-ai/get-started/rest-api/" target="_blank" rel="noreferrer">Cloudflare instructions ↗</a></article>
+        <article class="help-card"><div class="help-number">03A</div><h2>Personal accounts · default (no Meta API)</h2><p>Leave <strong>Personal account · Windows companion</strong> selected for WhatsApp and/or Instagram. Enable and save the channel, generate a companion key, download the Windows helper from this dashboard, then double-click its setup script to enter the cloud URL and key.</p><p>WhatsApp uses QR pairing; Instagram logs in locally. Keep the helper running. No Docker required, but Node.js is needed for WhatsApp and Python for Instagram. Both connectors are unofficial and can trigger restrictions.</p></article>
+        <article class="help-card"><div class="help-number">03B</div><h2>Official Meta APIs · optional</h2><p>Only if you choose it, change a specific channel to <strong>Official Meta API</strong> and provide that channel's Meta credentials and webhook configuration. You can mix methods: WhatsApp personal and Instagram official, or the reverse.</p><p>Official WhatsApp requires a Business Platform number; official Instagram requires a Professional account. These are not necessary for the default personal-account route.</p></article>
+        <article class="help-card"><div class="help-number">04</div><h2>Switch on AI safely</h2><p>In AI studio, add business information, test with the AI playground, use Teach your assistant to preview corrections and save lessons, then enable automatic replies and keep Pilot Mode on. In Conversations, select one sender and click Allow sender, then send a fresh inbound DM.</p></article>
+        <article class="help-card"><div class="help-number">05</div><h2>Production considerations</h2><p>Every user brings their own Cloudflare key. You must protect your database, encryption key, Meta tokens, and companion keys. For high-volume use, add durable background job processing, monitoring, backups, and a privacy policy before selling access.</p><p>Check your Netlify plan and provider usage limits before a commercial SaaS launch.</p></article></div>
+      </section>
+    </main>
+    <div class="footer"><span>● ReplyPilot Cloud v1.5 · Netlify</span><span>Your data, your AI account · Cloud-first, privacy-conscious automation</span></div>
+  </div>
+</div>
+<nav class="mobile-tabs" id="mobile-tabs" hidden><button data-view="overview">Home</button><button data-view="inbox">Inbox</button><button data-view="setup">Setup</button><button data-view="studio">AI</button><button data-view="brief">Brief</button><button data-view="help">Guide</button></nav>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
